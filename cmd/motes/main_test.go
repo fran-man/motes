@@ -49,19 +49,12 @@ func TestRenderGolden(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "out") // render should create it
 	motes(t, exitOK, "render", golden, "-o", dir)
 
-	got, err := os.ReadFile(filepath.Join(dir, "sheet.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := os.ReadFile("../../testdata/slime.sheet.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(got) != string(want) {
-		t.Errorf("sheet.json differs from the golden file, got:\n%s", got)
-	}
 	if w, h := pngSize(t, filepath.Join(dir, "sheet.png")); w != 32 || h != 16 {
 		t.Errorf("sheet.png is %dx%d, want 32x16", w, h)
+	}
+	// The sheet is the only thing render writes.
+	if left, _ := filepath.Glob(filepath.Join(dir, "*")); len(left) != 1 {
+		t.Errorf("render wrote %v, want only sheet.png", left)
 	}
 }
 

@@ -29,8 +29,8 @@ Rules:
               quote or a backslash; upper and lower case are different
   frames      at least one, with unique names; each has exactly "height" rows
               of exactly "width" characters
-  animations  optional; frame names in playing order; fps and loop are hints
-              for the game, which decides the real timing
+  animations  optional; frame names in playing order; fps and loop are hints,
+              and fps sets the speed of a GIF preview
   regions     optional; named rectangles, listed by frame; saved by "motes build"
 
 Unknown fields are errors. Rows and columns in messages count from 0, starting

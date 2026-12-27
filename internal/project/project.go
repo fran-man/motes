@@ -58,8 +58,8 @@ type Frame struct {
 }
 
 // Animation is an ordered list of frame names. FPS and Loop are advisory
-// hints for the game: motes copies them to sheet.json. The only thing motes uses
-// itself is FPS, to set the speed of an animated preview.
+// hints that record the intended rhythm. The only one motes uses is FPS, to set
+// the speed of an animated preview.
 type Animation struct {
 	Frames []string `json:"frames"`
 	FPS    float64  `json:"fps"`

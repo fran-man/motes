@@ -66,7 +66,4 @@ func TestSheetWraps(t *testing.T) {
 	if got, want := Sheet(p, 2).Bounds(), image.Rect(0, 0, 16, 20); got != want {
 		t.Errorf("sheet is %v, want %v", got, want)
 	}
-	if got, want := SheetMetadata(p, 2).Frames["c"], (Rect{X: 0, Y: 10, W: 8, H: 10}); got != want {
-		t.Errorf("third frame is at %+v, want %+v", got, want)
-	}
 }

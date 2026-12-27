@@ -1,5 +1,4 @@
-// Package render turns a project into images and the metadata that goes with
-// them. It expects projects that have already been validated, and does no file
+// Package render turns a project into images. It expects projects that have already been validated, and does no file
 // access itself.
 package render
 
@@ -13,7 +12,7 @@ import (
 // DefaultColumns is how many frames go on each row of a sheet.
 const DefaultColumns = 8
 
-// SheetImageName is the sheet's file name, also recorded inside sheet.json.
+// SheetImageName is the sheet's file name.
 const SheetImageName = "sheet.png"
 
 // Frame draws a single frame at its actual size. When layers arrive, this is
@@ -44,8 +43,7 @@ func Tile(p *project.Project, f project.Frame, columns, rows int) *image.NRGBA {
 	return img
 }
 
-// frameRect is where frame number i sits on the sheet. Both the PNG and the
-// JSON use it, so they can't disagree.
+// frameRect is where frame number i sits on the sheet.
 func frameRect(p *project.Project, i, columns int) image.Rectangle {
 	w, h := p.Frame.Width, p.Frame.Height
 	x, y := (i%columns)*w, (i/columns)*h
@@ -64,42 +62,4 @@ func Sheet(p *project.Project, columns int) *image.NRGBA {
 		draw.Draw(sheet, frameRect(p, i, columns), Frame(p, f), image.Point{}, draw.Src)
 	}
 	return sheet
-}
-
-// Metadata is the contents of sheet.json (spec section 7).
-type Metadata struct {
-	Image     string          `json:"image"`
-	FrameSize FrameSize       `json:"frameSize"`
-	Frames    map[string]Rect `json:"frames"`
-
-	// Animations are copied straight from the project. Their fps and loop
-	// values are advisory; the game decides the real timing.
-	Animations map[string]project.Animation `json:"animations"`
-}
-
-type FrameSize struct {
-	W int `json:"w"`
-	H int `json:"h"`
-}
-
-type Rect struct {
-	X int `json:"x"`
-	Y int `json:"y"`
-	W int `json:"w"`
-	H int `json:"h"`
-}
-
-// SheetMetadata describes the sheet that Sheet draws for the same arguments.
-func SheetMetadata(p *project.Project, columns int) Metadata {
-	m := Metadata{
-		Image:      SheetImageName,
-		FrameSize:  FrameSize{W: p.Frame.Width, H: p.Frame.Height},
-		Frames:     map[string]Rect{},
-		Animations: p.Animations,
-	}
-	for i, f := range p.Frames {
-		r := frameRect(p, i, columns)
-		m.Frames[f.Name] = Rect{X: r.Min.X, Y: r.Min.Y, W: r.Dx(), H: r.Dy()}
-	}
-	return m
 }
