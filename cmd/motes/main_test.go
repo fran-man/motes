@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"motes/internal/project"
 )
 
 const golden = "../../testdata/slime.json"
@@ -102,6 +104,28 @@ func TestPreviewAnimation(t *testing.T) {
 	}
 }
 
+func TestNewTileset(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "ground.json")
+	motes(t, exitOK, "new", "tileset", "ground", "8x10", "-o", file)
+
+	p, err := project.Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Kind != project.KindTileset || p.Frame != (project.Size{Width: 8, Height: 10}) {
+		t.Errorf("got kind %q and size %+v", p.Kind, p.Frame)
+	}
+	if len(p.Frames) != 1 || p.Frames[0].Name != "frame_0" || p.Frames[0].Rows[9] != "........" {
+		t.Errorf("expected one blank frame_0, got %+v", p.Frames)
+	}
+
+	// Creating it again must not replace the existing artwork.
+	_, stderr := motes(t, exitError, "new", "tileset", "ground", "8x10", "-o", file)
+	if !strings.Contains(stderr, "already exists") {
+		t.Errorf("unexpected error: %s", stderr)
+	}
+}
+
 func TestShowColumnNumbers(t *testing.T) {
 	stdout, _ := motes(t, exitOK, "show", golden, "--frame", "idle_0")
 	if want := "    0         1\n    0123456789012345\n 0  ......"; !strings.Contains(stdout, want) {
@@ -129,12 +153,14 @@ func TestExitCodes(t *testing.T) {
 		{"missing frame", exitError, []string{"show", golden, "--frame", "nope"}},
 		{"size out of range", exitError, []string{"new", "sprite", "x", "100x100", "-o", out}},
 		{"no command", exitUsage, nil},
-		{"unknown command", exitUsage, []string{"build"}},
+		{"unknown command", exitUsage, []string{"bake"}},
 		{"unknown flag", exitUsage, []string{"show", golden, "--nope"}},
 		{"missing -o", exitUsage, []string{"render", golden}},
 		{"missing argument", exitUsage, []string{"show"}},
 		{"bad size", exitUsage, []string{"new", "sprite", "x", "16", "-o", out}},
 		{"zero columns", exitUsage, []string{"render", golden, "-o", out, "--columns", "0"}},
+		{"unknown kind", exitUsage, []string{"new", "map", "x", "16x16", "-o", out}},
+		{"tileset size out of range", exitError, []string{"new", "tileset", "x", "4x4", "-o", out}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { motes(t, tt.code, tt.args...) })

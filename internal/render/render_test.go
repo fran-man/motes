@@ -30,7 +30,7 @@ func TestSheetPixels(t *testing.T) {
 }
 
 func TestSheetWraps(t *testing.T) {
-	p, err := project.New("test", 8, 10)
+	p, err := project.New(project.KindSprite, "test", 8, 10)
 	if err != nil {
 		t.Fatal(err)
 	}

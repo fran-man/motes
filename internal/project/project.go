@@ -74,13 +74,14 @@ type Region struct {
 	H int `json:"h"`
 }
 
-// New returns a sprite project with a single blank frame named "frame_0".
-func New(name string, width, height int) (*Project, error) {
+// New returns a project of the given kind with a single blank frame named
+// "frame_0".
+func New(kind, name string, width, height int) (*Project, error) {
 	p := &Project{
 		Format:     Format,
 		Version:    Version,
 		Name:       name,
-		Kind:       KindSprite,
+		Kind:       kind,
 		Frame:      Size{Width: width, Height: height},
 		Legend:     map[string]*string{string(Transparent): nil},
 		Animations: map[string]Animation{},

@@ -28,7 +28,7 @@ type command struct {
 }
 
 var commands = []command{
-	{"new", "motes new sprite NAME WxH -o FILE", runNew},
+	{"new", "motes new sprite|tileset NAME WxH -o FILE", runNew},
 	{"render", "motes render PROJECT -o DIR [--columns 8]", runRender},
 	{"preview", "motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME | --animation NAME]", runPreview},
 	{"show", "motes show PROJECT [--frame NAME]", runShow},

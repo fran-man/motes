@@ -143,7 +143,7 @@ One binary, `motes`. Every command is non-interactive and uses plain text output
 
 | Command | Purpose |
 |---|---|
-| `motes new sprite NAME WxH -o FILE` | Create an empty project. |
+| `motes new sprite\|tileset NAME WxH -o FILE` | Create a project of that kind with one blank frame, `frame_0`. Never overwrites an existing file. |
 | `motes build SCRIPT -o DIR` | Run a script. Writes the project, sheet, sheet JSON, and preview. |
 | `motes render PROJECT -o DIR` | Rebuild outputs from a project file (no script needed). |
 | `motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME \| --animation NAME]` | Upscaled PNG of the whole sheet, or of one frame with `--frame`. With `--animation`, a looping GIF instead, and `FILE` must end in `.gif`. Default scale 8. `--grid` draws faint lines between pixels and strong ones between frames. Creates missing output folders. |

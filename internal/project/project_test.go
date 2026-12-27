@@ -87,7 +87,7 @@ func TestValidate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p, err := New("test", 8, 8)
+			p, err := New(KindSprite, "test", 8, 8)
 			if err != nil {
 				t.Fatal(err)
 			}

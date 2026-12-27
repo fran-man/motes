@@ -24,12 +24,13 @@ import (
 func runNew(args []string, stdout io.Writer) error {
 	flags := flag.NewFlagSet("new", flag.ContinueOnError)
 	out := flags.String("o", "", "project file to create")
-	pos, err := parseArgs(flags, args, "sprite", "NAME", "WxH")
+	pos, err := parseArgs(flags, args, "sprite|tileset", "NAME", "WxH")
 	if err != nil {
 		return err
 	}
-	if pos[0] != project.KindSprite {
-		return usagef("cannot create %q, only %q is supported", pos[0], project.KindSprite)
+	kind := pos[0]
+	if kind != project.KindSprite && kind != project.KindTileset {
+		return usagef("cannot create %q, expected %q or %q", kind, project.KindSprite, project.KindTileset)
 	}
 	width, height, err := parseSize(pos[2])
 	if err != nil {
@@ -39,7 +40,7 @@ func runNew(args []string, stdout io.Writer) error {
 		return usagef("-o FILE is required")
 	}
 
-	p, err := project.New(pos[1], width, height)
+	p, err := project.New(kind, pos[1], width, height)
 	if err != nil {
 		return err
 	}
