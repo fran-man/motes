@@ -1,0 +1,140 @@
+package script
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"motes/internal/project"
+)
+
+const header = "new sprite t 8x8\npalette k=#000000 r=#ff0000\nframe a\n"
+
+var blank = strings.Repeat("........\n", 8)
+
+// rows runs a script and returns the rows of its last frame.
+func rows(t *testing.T, body string) []string {
+	t.Helper()
+	p, err := Run([]byte(header + body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p.Frames[len(p.Frames)-1].Rows
+}
+
+// top pads the given rows with blank ones to make a whole 8x8 frame.
+func top(given ...string) []string {
+	for len(given) < 8 {
+		given = append(given, "........")
+	}
+	return given
+}
+
+func TestOps(t *testing.T) {
+	const shape = "set 0 0 k\nset 1 0 r\nset 0 1 r\nregion c 0 0 2 2\n"
+	tests := []struct {
+		name, body string
+		want       []string
+	}{
+		{"blank frame", "", strings.Fields(blank)},
+		{"comments and CRLF", "# c\r\n\r\nset 0 0 k # c\r\n", top("k.......")},
+		{"erase with .", "rect 0 0 2 1 k\nset 0 0 .", top(".k......")},
+		{"paste flip-h", shape + "frame b\nframe c copy a\ncopy c\nframe d\npaste 3 0 flip-h", top("...rk...", "....r...")},
+		{"paste flip-v", shape + "copy c\nframe b\npaste 3 0 flip-v", top("...r....", "...kr...")},
+		{"paste keeps what is under transparency", shape + "copy c\nframe b\nrect 0 0 8 8 k\npaste 0 0",
+			append([]string{"krkkkkkk", "rkkkkkkk"}, slices.Repeat([]string{"kkkkkkkk"}, 6)...)},
+		{"paste off the edge", shape + "copy c\nframe b\npaste -1 0\npaste 7 7", append(top("r.......")[:7], ".......k")},
+		{"shift all", shape + "shift 2 1", top("........", "..kr....", "..r.....")},
+		{"shift off the frame", shape + "shift -1 0", top("r.......")},
+		{"shift huge", shape + "shift 9223372036854775807 0", top()},
+		{"shift region only", shape + "set 7 7 k\nshift 1 0 c", append(top(".kr.....", ".r......")[:7], ".......k")},
+		{"region moves with shift", shape + "shift 2 0 c\ncopy c\nframe b\npaste 0 0", top("kr......", "r.......")},
+		{"copied frame keeps regions", shape + "frame b copy a\ncopy c\nframe d\npaste 0 0", top("kr......", "r.......")},
+		{"copy is independent", "frame b copy a\nset 0 0 k\nframe c copy a", top()},
+		{"equals as a key", "palette ==#ffffff\nset 0 0 =", top("=.......")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := rows(t, tt.body); !slices.Equal(got, tt.want) {
+				t.Errorf("got %q\nwant %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestProject(t *testing.T) {
+	p, err := Run([]byte("new tileset g 8x8\nframe a\nframe loop\nregion c 6 6 2 2\nshift 1 1\nanimation x a loop a fps=2.5\nanimation y a\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Kind != project.KindTileset {
+		t.Errorf("kind is %q", p.Kind)
+	}
+	x, y := p.Animations["x"], p.Animations["y"]
+	if !slices.Equal(x.Frames, []string{"a", "loop", "a"}) || x.FPS != 2.5 || x.Loop || y.FPS != 8 || y.Loop {
+		t.Errorf("animations are %+v and %+v", x, y)
+	}
+	// Shifting trims a region that ends up partly off the frame.
+	if got, want := p.Regions["loop"]["c"], (project.Region{X: 7, Y: 7, W: 1, H: 1}); got != want {
+		t.Errorf("region is %+v, want %+v", got, want)
+	}
+}
+
+func TestErrors(t *testing.T) {
+	// The first line after the header is line 4.
+	tests := []struct{ body, want string }{
+		{"blob", `line 4: unknown operation "blob"`},
+		{"\n# c\nset 0 0", "line 6: set: wrong number of arguments, expected: set X Y COLOUR"},
+		{"new sprite u 8x8", "line 4: new: a script can only have one new line"},
+		{"set 8 0 k", "line 4: set: 8,0 is outside the 8x8 frame"},
+		{"set a 0 k", `line 4: set: "a" is not a whole number`},
+		{"set 0 0 z", `line 4: set: colour "z" is not in the legend`},
+		{"rect 4 0 5 1 k", "does not fit in the 8x8 frame"},
+		{"rect 1 0 9223372036854775807 1 k", "does not fit"},
+		{"rect 0 0 0 1 k", "at least 1"},
+		{"rect 0 0 1 1 k solid", `"solid" should be fill or outline`},
+		{"line 0 0 0 8 k", "line 4: line: 0,8 is outside"},
+		{"fill 0 -1 k", "line 4: fill: 0,-1 is outside"},
+		{"region x 0 0 9 9", "line 4: region: a 9x9 rectangle"},
+		{"copy head", `line 4: copy: no region named "head", frame a has none`},
+		{"region h 0 0 1 1\nframe b\ncopy h", "line 6: copy: no region named"},
+		{"shift 0 1 nope", "line 4: shift: no region named"},
+		{"paste 0 0", "line 4: paste: nothing has been copied yet"},
+		{"region h 0 0 1 1\ncopy h\npaste 0 0 flip", `"flip" should be flip-h or flip-v`},
+		{"frame a", "line 4: frame: frame a already exists"},
+		{"frame b copy z", `line 4: frame: no frame named "z" (frames so far: a)`},
+		{"frame b like a", "line 4: frame: expected: frame NAME [copy OTHER]"},
+		{"palette k=#111111", `line 4: palette: "k" is already #000000`},
+		{"palette .=#111111", "always transparent"},
+		{"palette g=green", `colour "green" is not in the form #rrggbb`},
+		{"palette gg", "not in the form CHAR=#rrggbb"},
+		{`palette "=#111111`, "legend key"},
+		{"animation i b", `line 4: animation: no frame named "b"`},
+		{"animation i fps=2", "has no frames"},
+		{"animation i a fps=0", "needs a number above 0"},
+		{"animation i a fps=NaN", "needs a number above 0"},
+		{"animation i a\nanimation i a", "line 5: animation: animation i already exists"},
+	}
+	for _, tt := range tests {
+		_, err := Run([]byte(header + tt.body))
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%q: got error %v, want %q", tt.body, err, tt.want)
+		}
+	}
+
+	whole := []struct{ source, want string }{
+		{"", "script is empty"},
+		{"new sprite t 8x8", "script has no frames"},
+		{"frame a", `line 1: the script must start with "new"`},
+		{"new sprite t 8x8\nset 0 0 .", "line 2: set: there is no frame yet"},
+		{"new map t 8x8", `line 1: new: cannot create "map"`},
+		{"new sprite t 8", "line 1: new: size"},
+		{"new sprite t 4x4", "line 1: new: frame size is 4x4"},
+	}
+	for _, tt := range whole {
+		_, err := Run([]byte(tt.source))
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%q: got error %v, want %q", tt.source, err, tt.want)
+		}
+	}
+}

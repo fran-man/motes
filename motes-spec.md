@@ -94,7 +94,7 @@ Rules:
 
 ## 5. Script format
 
-A line-based text file. One operation per line. `#` starts a comment.
+A line-based text file. One operation per line. Words are separated by spaces. A `#` at the start of a word starts a comment, so the `#` in `k=#1a1c2c` doesn't.
 
 ```
 new sprite hero 16x16
@@ -107,27 +107,40 @@ rect 5 2 4 4 s                   # filled body
 set 6 3 k                        # single pixel
 line 4 7 11 7 r
 
-region head 3 1 6 5              # name an area in this frame
+region head 4 1 6 6              # name an area in this frame
 
 frame idle_1 copy idle_0         # new frame starting from another
-paste-region head shift 0 -1     # copy the head region, nudge it up
+shift 0 -1 head                  # nudge the head up
+
+animation idle idle_0 idle_1 fps=6 loop
 ```
 
 ### Phase 1 operations
 
 | Op | Arguments | Notes |
 |---|---|---|
-| `new sprite` / `new tileset` | name, WxH | Starts a project. |
-| `palette` | char=#hex ... | Defines or extends the legend. Optional; the agent can also define colours inline. |
-| `frame` | name [copy OTHER] | Starts a frame, optionally from a copy. |
+| `new sprite` / `new tileset` | name WxH | Starts a project. Must be the first operation, and appear once. |
+| `palette` | char=#hex ... | Adds to the legend. Can appear anywhere after `new`. A character can't be given a second, different colour. |
+| `frame` | name [copy OTHER] | Starts a blank frame, or a copy of an earlier one including its regions. Later drawing goes to this frame. |
 | `set` | x y colour | One pixel. |
 | `rect` | x y w h colour [fill\|outline] | Default is fill. |
-| `line` | x0 y0 x1 y1 colour | Bresenham line. |
+| `line` | x0 y0 x1 y1 colour | Bresenham line, including both ends. |
 | `fill` | x y colour | Flood fill, 4-connected, stops at a different colour. |
-| `region` | name x y w h | Names a rectangle in the current frame. |
-| `copy` | region-name | Copies a named region into the clipboard. |
-| `paste` | x y [flip-h\|flip-v] | Pastes the clipboard at a position. |
-| `shift` | dx dy | Shifts the whole frame or a named region. |
+| `region` | name x y w h | Names a rectangle in the current frame. Reusing a name replaces it. |
+| `copy` | region-name | Copies a region of the current frame into the clipboard. |
+| `paste` | x y [flip-h\|flip-v] | Pastes the clipboard with its top left corner at x, y. |
+| `shift` | dx dy [region-name] | Moves the whole frame, or one region. |
+| `animation` | name frame ... [fps=N] [loop] | Frames in playing order, which must already exist. `fps` defaults to 8; without `loop`, loop is false. |
+
+Rules:
+
+- A colour is a legend character defined by an earlier `palette`, or `.` for transparent. There are no inline hex colours. `#` can't be used as a legend character in a script, since it starts a comment.
+- `set`, `rect`, `line`, `fill` and `region` must stay inside the frame; anything outside is an error. `paste` and `shift` may go over the edge, and what falls outside is lost.
+- Transparent pixels in the clipboard, or in a region being moved, leave what is underneath them.
+- `shift` leaves transparent space behind. Regions that move with their pixels are trimmed to the frame, and dropped if they leave it. Shifting the whole frame moves all its regions; shifting one region moves only that region's rectangle.
+- The clipboard lasts for the whole script run, across frames. It is never saved in the project.
+- Frames go into the project in the order they are declared. There is no automatic `frame_0`, so a script needs at least one `frame`.
+- A script stops at the first mistake, reports it with its line number (`hero.motes: line 7: set: 16,0 is outside the 16x16 frame`), and writes nothing.
 
 Regions are referred to by name after they are defined, so the agent does not juggle raw coordinates.
 
@@ -243,4 +256,3 @@ A `SKILL.md` ships with the tool. It covers the commands, the script ops, the pr
 2. **Sheet layout.** Fixed column count, or pack by height?
 3. **Animation metadata.** Is fps and loop enough, or do we need per-frame durations and named events?
 4. **Project versioning.** Bump `version` when the format changes, and write a migration on load?
-5. **Clipboard scope.** Is the copy clipboard per script run only, or saved in the project?

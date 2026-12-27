@@ -70,13 +70,13 @@ func (p *Project) validateLegend() []error {
 			continue
 		}
 		colours++
-		if !validKey(key) {
-			errs = append(errs, fmt.Errorf("legend key %q must be one printable ASCII character, not a space, quote or backslash", key))
-		}
 		if value == nil {
+			if !validKey(key) {
+				errs = append(errs, keyError(key))
+			}
 			errs = append(errs, fmt.Errorf("legend %q is null, only %q can be transparent", key, string(Transparent)))
-		} else if _, err := parseHex(*value); err != nil {
-			errs = append(errs, fmt.Errorf("legend %q: %w", key, err))
+		} else if err := CheckColour(key, *value); err != nil {
+			errs = append(errs, err)
 		}
 	}
 	if colours > MaxColours {
@@ -85,10 +85,27 @@ func (p *Project) validateLegend() []error {
 	return errs
 }
 
+// CheckColour reports what is wrong with one legend colour, if anything.
+func CheckColour(key, value string) error {
+	var keyErr error
+	if !validKey(key) {
+		keyErr = keyError(key)
+	}
+	_, valueErr := parseHex(value)
+	if valueErr != nil {
+		valueErr = fmt.Errorf("legend %q: %w", key, valueErr)
+	}
+	return errors.Join(keyErr, valueErr)
+}
+
 // validKey allows printable ASCII, minus the characters that would make rows
 // hard to read: space is invisible, and " and \ need escaping in JSON.
 func validKey(key string) bool {
 	return len(key) == 1 && key[0] > ' ' && key[0] <= '~' && key != `"` && key != `\`
+}
+
+func keyError(key string) error {
+	return fmt.Errorf("legend key %q must be one printable ASCII character, not a space, quote or backslash", key)
 }
 
 func (p *Project) validateFrames() []error {
