@@ -1,0 +1,82 @@
+{
+  "format": "motes-project",
+  "version": 1,
+  "name": "slime",
+  "kind": "sprite",
+  "frame": {
+    "width": 16,
+    "height": 16
+  },
+  "legend": {
+    ".": null,
+    "d": "#257179",
+    "g": "#38b764",
+    "k": "#1a1c2c",
+    "l": "#a7f070",
+    "w": "#f4f4f4"
+  },
+  "frames": [
+    {
+      "name": "idle_0",
+      "rows": [
+        "................",
+        "................",
+        "................",
+        ".....kkkkkk....",
+        "...kkggggggkk...",
+        "..kgllgggzgggk..",
+        "..kglggggggggk..",
+        ".kggggggggggggk.",
+        ".kgggwkggwkgggk.",
+        ".kgggkkggkkgggk.",
+        ".kggggggggggggk.",
+        ".kgggggkkgggggk.",
+        ".kdggggggggggdk.",
+        ".kddggggggggddk.",
+        "..kddddddddddk..",
+        "...kkkkkkkkkk..."
+      ]
+    },
+    {
+      "name": "idle_1",
+      "rows": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "....kkkkkkkk....",
+        "..kkggggggggkk..",
+        ".kgllgggggggggk.",
+        ".kglggggggggggk.",
+        "kggggwkggwkggggk",
+        "kggggkkggkkggggk",
+        "kggggggggggggggk",
+        "kdgggggkkgggggdk",
+        "kddggggggggggddk",
+        ".kddddddddddddk.",
+        "..kkkkkkkkkkkk.."
+      ]
+    }
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        "idle_0",
+        "idle_1"
+      ],
+      "fps": 4,
+      "loop": true
+    }
+  },
+  "regions": {
+    "idle_0": {
+      "eyes": {
+        "x": 5,
+        "y": 8,
+        "w": 6,
+        "h": 2
+      }
+    }
+  }
+}
