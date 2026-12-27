@@ -1,0 +1,28 @@
+# The golden script for "motes build": it uses every operation.
+new sprite hero 16x16
+palette k=#1a1c2c s=#f4b183 r=#b13e53
+
+frame idle_0
+rect 0 0 16 16 .                 # clear to transparent
+rect 4 1 6 6 k outline           # hollow box
+rect 5 2 4 4 s                   # filled body
+set 6 3 k                        # single pixel
+line 4 7 11 7 r
+region head 4 1 6 6              # name an area in this frame
+region arm 4 7 3 1
+
+frame idle_1 copy idle_0         # new frame starting from another
+shift 0 -1 head                  # nudge the head up
+
+copy head                        # the clipboard outlasts the frame
+
+frame extra
+palette g=#38b764
+rect 0 8 16 8 k outline
+fill 1 9 g                       # fill inside the box
+paste 1 0
+paste 9 0 flip-h
+shift 0 1                        # move the whole frame down
+
+animation idle idle_0 idle_1 fps=6 loop
+animation pose extra

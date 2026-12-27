@@ -1,0 +1,129 @@
+{
+  "format": "motes-project",
+  "version": 1,
+  "name": "hero",
+  "kind": "sprite",
+  "frame": {
+    "width": 16,
+    "height": 16
+  },
+  "legend": {
+    ".": null,
+    "g": "#38b764",
+    "k": "#1a1c2c",
+    "r": "#b13e53",
+    "s": "#f4b183"
+  },
+  "frames": [
+    {
+      "name": "idle_0",
+      "rows": [
+        "................",
+        "....kkkkkk......",
+        "....kssssk......",
+        "....kskssk......",
+        "....kssssk......",
+        "....kssssk......",
+        "....kkkkkk......",
+        "....rrrrrrrr....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "name": "idle_1",
+      "rows": [
+        "....kkkkkk......",
+        "....kssssk......",
+        "....kskssk......",
+        "....kssssk......",
+        "....kssssk......",
+        "....kkkkkk......",
+        "................",
+        "....rrrrrrrr....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "name": "extra",
+      "rows": [
+        "................",
+        ".kkkkkk..kkkkkk.",
+        ".kssssk..kssssk.",
+        ".kskssk..kssksk.",
+        ".kssssk..kssssk.",
+        ".kssssk..kssssk.",
+        ".kkkkkk..kkkkkk.",
+        "................",
+        "................",
+        "kkkkkkkkkkkkkkkk",
+        "kggggggggggggggk",
+        "kggggggggggggggk",
+        "kggggggggggggggk",
+        "kggggggggggggggk",
+        "kggggggggggggggk",
+        "kggggggggggggggk"
+      ]
+    }
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        "idle_0",
+        "idle_1"
+      ],
+      "fps": 6,
+      "loop": true
+    },
+    "pose": {
+      "frames": [
+        "extra"
+      ],
+      "fps": 8,
+      "loop": false
+    }
+  },
+  "regions": {
+    "idle_0": {
+      "arm": {
+        "x": 4,
+        "y": 7,
+        "w": 3,
+        "h": 1
+      },
+      "head": {
+        "x": 4,
+        "y": 1,
+        "w": 6,
+        "h": 6
+      }
+    },
+    "idle_1": {
+      "arm": {
+        "x": 4,
+        "y": 7,
+        "w": 3,
+        "h": 1
+      },
+      "head": {
+        "x": 4,
+        "y": 0,
+        "w": 6,
+        "h": 6
+      }
+    }
+  }
+}

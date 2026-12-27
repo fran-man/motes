@@ -19,6 +19,7 @@ import (
 	"motes/internal/preview"
 	"motes/internal/project"
 	"motes/internal/render"
+	"motes/internal/script"
 )
 
 func runNew(args []string, stdout io.Writer) error {
@@ -77,6 +78,38 @@ func runRender(args []string, stdout io.Writer) error {
 		return err
 	}
 	return writeOutputs(stdout, p, *out, *columns)
+}
+
+func runBuild(args []string, stdout io.Writer) error {
+	flags := flag.NewFlagSet("build", flag.ContinueOnError)
+	out := flags.String("o", "", "output directory")
+	pos, err := parseArgs(flags, args, "SCRIPT")
+	if err != nil {
+		return err
+	}
+	if *out == "" {
+		return usagef("-o DIR is required")
+	}
+
+	source, err := os.ReadFile(pos[0])
+	if err != nil {
+		return err
+	}
+	// The whole script runs before anything is written, so a mistake leaves the
+	// previous outputs alone.
+	p, err := script.Run(source)
+	if err != nil {
+		return fmt.Errorf("%s: %w", pos[0], err)
+	}
+	if err := os.MkdirAll(*out, 0o755); err != nil {
+		return err
+	}
+	projectPath := filepath.Join(*out, "project.json")
+	if err := p.Save(projectPath); err != nil {
+		return err
+	}
+	fmt.Fprintln(stdout, "wrote", projectPath)
+	return writeOutputs(stdout, p, *out, render.DefaultColumns)
 }
 
 // writeOutputs writes the files compiled from a project: the sheet, its JSON

@@ -31,7 +31,7 @@ Rules:
               of exactly "width" characters
   animations  optional; frame names in playing order; fps and loop are hints
               for the game, which decides the real timing
-  regions     optional; named rectangles, listed by frame; saved but not used yet
+  regions     optional; named rectangles, listed by frame; saved by "motes build"
 
 Unknown fields are errors. Rows and columns in messages count from 0, starting
 at the top left.
