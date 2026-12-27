@@ -1,0 +1,118 @@
+// Package raster draws onto a grid of pixels, where each pixel is one legend
+// character. Anything drawn outside the grid is ignored; callers that want that
+// to be an error check the coordinates first.
+package raster
+
+import (
+	"image"
+	"slices"
+)
+
+// Grid is one frame being drawn, addressed as g[y][x].
+type Grid [][]byte
+
+// New returns a grid with every pixel set to c.
+func New(width, height int, c byte) Grid {
+	g := make(Grid, height)
+	for y := range g {
+		g[y] = slices.Repeat([]byte{c}, width)
+	}
+	return g
+}
+
+// Clone returns a copy that shares no pixels with g.
+func (g Grid) Clone() Grid {
+	out := make(Grid, len(g))
+	for y, row := range g {
+		out[y] = slices.Clone(row)
+	}
+	return out
+}
+
+// Rows returns the grid as the text rows of a project frame.
+func (g Grid) Rows() []string {
+	rows := make([]string, len(g))
+	for y, row := range g {
+		rows[y] = string(row)
+	}
+	return rows
+}
+
+// Bounds is the rectangle covering the whole grid.
+func (g Grid) Bounds() image.Rectangle {
+	if len(g) == 0 {
+		return image.Rectangle{}
+	}
+	return image.Rect(0, 0, len(g[0]), len(g))
+}
+
+// Set colours one pixel.
+func (g Grid) Set(x, y int, c byte) {
+	if image.Pt(x, y).In(g.Bounds()) {
+		g[y][x] = c
+	}
+}
+
+// Rect draws a rectangle, either solid or as a one pixel outline.
+func (g Grid) Rect(r image.Rectangle, c byte, filled bool) {
+	clipped := r.Intersect(g.Bounds())
+	for y := clipped.Min.Y; y < clipped.Max.Y; y++ {
+		for x := clipped.Min.X; x < clipped.Max.X; x++ {
+			if filled || x == r.Min.X || x == r.Max.X-1 || y == r.Min.Y || y == r.Max.Y-1 {
+				g[y][x] = c
+			}
+		}
+	}
+}
+
+// Line draws from one point to another, including both, using Bresenham's
+// algorithm.
+func (g Grid) Line(from, to image.Point, c byte) {
+	dx, stepX := abs(to.X-from.X), sign(to.X-from.X)
+	dy, stepY := -abs(to.Y-from.Y), sign(to.Y-from.Y)
+	// err tracks how far the drawn pixels have strayed from the true line.
+	err := dx + dy
+	x, y := from.X, from.Y
+	for {
+		g.Set(x, y, c)
+		if x == to.X && y == to.Y {
+			return
+		}
+		twice := 2 * err
+		if twice >= dy {
+			err += dy
+			x += stepX
+		}
+		if twice <= dx {
+			err += dx
+			y += stepY
+		}
+	}
+}
+
+// Fill flood fills from a point: it recolours that pixel, and every pixel of
+// the same colour joined to it up, down, left or right.
+func (g Grid) Fill(x, y int, c byte) {
+	start := image.Pt(x, y)
+	if !start.In(g.Bounds()) || g[y][x] == c {
+		return
+	}
+	old := g[y][x]
+	g[y][x] = c
+	stack := []image.Point{start}
+	for len(stack) > 0 {
+		p := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		for _, step := range []image.Point{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}} {
+			n := p.Add(step)
+			if n.In(g.Bounds()) && g[n.Y][n.X] == old {
+				g[n.Y][n.X] = c
+				stack = append(stack, n)
+			}
+		}
+	}
+}
+
+func abs(n int) int { return max(n, -n) }
+
+func sign(n int) int { return min(max(n, -1), 1) }
