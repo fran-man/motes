@@ -28,14 +28,14 @@ func sameFile(t *testing.T, got, want string) {
 func TestBuildGolden(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "out") // build should create it
 	motes(t, exitOK, "build", "../../testdata/hero.motes", "-o", dir)
-	sameFile(t, filepath.Join(dir, "project.json"), "../../testdata/hero.project.json")
+	sameFile(t, filepath.Join(dir, "hero.json"), "../../testdata/hero.project.json")
 
 	// Every pixel of the sheet comes from the golden text rows.
 	p, err := project.Load("../../testdata/hero.project.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	img := readPNG(t, filepath.Join(dir, "sheet.png"))
+	img := readPNG(t, filepath.Join(dir, "hero.png"))
 	colours := p.Colours()
 	for i, f := range p.Frames {
 		for y, row := range f.Rows {
@@ -48,7 +48,7 @@ func TestBuildGolden(t *testing.T) {
 	}
 	// The project and the sheet are the only things build writes.
 	if left, _ := filepath.Glob(filepath.Join(dir, "*")); len(left) != 2 {
-		t.Errorf("build wrote %v, want only project.json and sheet.png", left)
+		t.Errorf("build wrote %v, want only hero.json and hero.png", left)
 	}
 }
 

@@ -86,6 +86,7 @@ Rules:
 - `.` is reserved for transparent by convention. Its legend value is `null`. Phase 1 has exactly two transparency states: fully see-through or solid.
 - Every other character must appear in `legend` with a hex colour. Colours are free. Nothing is restricted to a fixed palette.
 - A legend has at most about 90 entries in phase 1. The characters are `a-z A-Z 0-9` and a small set of symbols. Going over the cap is a clear error.
+- `name` names the output files, so it can only use letters `a-z` and `A-Z`, digits, `_` and `-`, and can't be empty.
 - Frame names are unique within the project.
 - `animations` lists the frames in order, so an agent arriving cold can see which frame follows which without a script. This is deliberate redundancy.
 - `fps` and `loop` are advisory hints only. They record the rhythm the sprite was drawn for, so a later agent doesn't have to guess. The tool uses `fps` to set the speed of an animated GIF preview (8 if there is no usable value). GIF previews always loop, whatever `loop` says. Nothing is bound to how the game plays the animation. The engine or game code decides the real timing and looping.
@@ -157,8 +158,8 @@ One binary, `motes`. Every command is non-interactive and uses plain text output
 | Command | Purpose |
 |---|---|
 | `motes new sprite\|tileset NAME WxH -o FILE` | Create a project of that kind with one blank frame, `frame_0`. Never overwrites an existing file. |
-| `motes build SCRIPT -o DIR` | Run a script. Writes the project and sheet, replacing any already in `DIR`. |
-| `motes render PROJECT -o DIR` | Rebuild outputs from a project file (no script needed): the sheet. `--columns` sets the frames per sheet row (default 8). |
+| `motes build SCRIPT -o DIR` | Run a script. Writes `<name>.json` and `<name>.png`, replacing any already in `DIR`. |
+| `motes render PROJECT -o DIR` | Rebuild outputs from a project file (no script needed): the sheet, `<name>.png`. `--columns` sets the frames per sheet row (default 8). |
 | `motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME \| --animation NAME]` | Upscaled PNG of the whole sheet, or of one frame with `--frame`. With `--animation`, a looping GIF instead, and `FILE` must end in `.gif`. Default scale 8. `--grid` draws faint lines between pixels and strong ones between frames. Creates missing output folders. |
 | `motes tile PROJECT --frame NAME -o FILE [--repeat 3x3] [--scale 8] [--grid]` | PNG of one frame repeated in a grid of columns x rows and upscaled, for checking seams. Works on sprites and tilesets. `--repeat` defaults to 3x3, each side at least 1. `--grid` is off by default because lines hide seams; it draws faint lines between pixels and strong ones between tiles. Each output side can be at most 8192 pixels. Creates missing output folders. |
 | `motes verify PROJECT --frame NAME` | Seam check. Compares the left and right columns, and the top and bottom rows. Lists any mismatched pixels. **Rule under review, not built yet:** edges that meet when a tile repeats should continue the pattern, not match, so comparing them for equality is probably wrong. To be rethought after using `tile` on real examples. |
@@ -179,10 +180,10 @@ Iterating directly on a project file with `set`, `show`, and `render` is also al
 
 ## 7. Outputs
 
-`build` and `render` write to an output directory. Neither makes an enlarged picture; use `motes preview` for that.
+`build` and `render` write to an output directory, naming files after the project's `name`. Neither makes an enlarged picture; use `motes preview` for that.
 
-- `project.json`: the source of truth. Only `build` writes it, and it overwrites one already there, so hand edits to a built project are lost on the next build.
-- `sheet.png`: all frames packed into a grid. Default is no padding, with frames in order, left to right and top to bottom. Column count is configurable.
+- `<name>.json`: the source of truth. Only `build` writes it, and it overwrites one already there, so hand edits to a built project are lost on the next build.
+- `<name>.png`: the sheet, with all frames packed into a grid. Default is no padding, with frames in order, left to right and top to bottom. Column count is configurable.
 
 There is no metadata file for now: the target is Godot, which manages animations itself. Frames are on the sheet in project order, each the size of one frame.
 

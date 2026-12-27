@@ -49,12 +49,12 @@ func TestRenderGolden(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "out") // render should create it
 	motes(t, exitOK, "render", golden, "-o", dir)
 
-	if w, h := pngSize(t, filepath.Join(dir, "sheet.png")); w != 32 || h != 16 {
-		t.Errorf("sheet.png is %dx%d, want 32x16", w, h)
+	if w, h := pngSize(t, filepath.Join(dir, "slime.png")); w != 32 || h != 16 {
+		t.Errorf("slime.png is %dx%d, want 32x16", w, h)
 	}
 	// The sheet is the only thing render writes.
 	if left, _ := filepath.Glob(filepath.Join(dir, "*")); len(left) != 1 {
-		t.Errorf("render wrote %v, want only sheet.png", left)
+		t.Errorf("render wrote %v, want only slime.png", left)
 	}
 }
 

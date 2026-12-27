@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image/color"
 	"maps"
+	"regexp"
 	"slices"
 	"unicode/utf8"
 )
@@ -18,6 +19,10 @@ const (
 	// MaxColours is the legend cap. "." is not a colour, so it doesn't count.
 	MaxColours = 90
 )
+
+// validName limits project names to what is safe in a file name on every system,
+// since "build" and "render" name their files after the project.
+var validName = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
 // Validate checks the whole project and reports every problem it finds, one
 // per line, so an agent can fix them all in one go.
@@ -37,6 +42,8 @@ func (p *Project) Validate() error {
 	}
 	if p.Name == "" {
 		add("name is empty")
+	} else if !validName.MatchString(p.Name) {
+		add("name %q can only use letters a-z and A-Z, digits, \"_\" and \"-\"", p.Name)
 	}
 	if p.Kind != KindSprite && p.Kind != KindTileset {
 		add("kind is %q, expected %q or %q", p.Kind, KindSprite, KindTileset)

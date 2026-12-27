@@ -20,7 +20,7 @@ per pixel. This is a complete example:
 Rules:
   format      always %q
   version     always %d
-  name        any text, not empty
+  name        letters a-z and A-Z, digits, "_" and "-"; names the output files
   kind        %q or %q
   frame       size of every frame; width and height are each %d to %d
   legend      the colour for each character, written "#rrggbb"; up to %d colours

@@ -12,9 +12,6 @@ import (
 // DefaultColumns is how many frames go on each row of a sheet.
 const DefaultColumns = 8
 
-// SheetImageName is the sheet's file name.
-const SheetImageName = "sheet.png"
-
 // Frame draws a single frame at its actual size. When layers arrive, this is
 // where they would be flattened; the rest of the package needn't know.
 func Frame(p *project.Project, f project.Frame) *image.NRGBA {

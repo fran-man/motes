@@ -103,7 +103,7 @@ func runBuild(args []string, stdout io.Writer) error {
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		return err
 	}
-	projectPath := filepath.Join(*out, "project.json")
+	projectPath := filepath.Join(*out, p.Name+".json")
 	if err := p.Save(projectPath); err != nil {
 		return err
 	}
@@ -116,7 +116,7 @@ func writeSheet(stdout io.Writer, p *project.Project, dir string, columns int) e
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	path := filepath.Join(dir, render.SheetImageName)
+	path := filepath.Join(dir, p.Name+".png")
 	if err := writePNG(path, render.Sheet(p, columns)); err != nil {
 		return err
 	}
