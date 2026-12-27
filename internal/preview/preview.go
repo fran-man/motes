@@ -12,9 +12,9 @@ import (
 const (
 	DefaultScale = 8
 
-	// maxSide limits the output's width and height, so a mistyped scale gives
+	// MaxSide limits the output's width and height, so a mistyped scale gives
 	// an error instead of using up all the memory.
-	maxSide = 8192
+	MaxSide = 8192
 )
 
 var (
@@ -50,8 +50,8 @@ func Upscale(src *image.NRGBA, opts Options) (*image.NRGBA, error) {
 		return nil, fmt.Errorf("a grid needs a scale of at least 2, or it would cover the image")
 	}
 	b := src.Bounds()
-	if longest := max(b.Dx(), b.Dy()); scale > maxSide/longest {
-		return nil, fmt.Errorf("scale %d is too large for a %dx%d image, the preview can be at most %d pixels per side", scale, b.Dx(), b.Dy(), maxSide)
+	if err := CheckSize(b.Size(), scale); err != nil {
+		return nil, err
 	}
 
 	w, h := b.Dx()*scale, b.Dy()*scale
@@ -68,6 +68,17 @@ func Upscale(src *image.NRGBA, opts Options) (*image.NRGBA, error) {
 		drawLines(dst, opts.Frame.Mul(scale), max(1, scale/8), frameColour)
 	}
 	return dst, nil
+}
+
+// CheckSize reports whether an image of the given size is still within MaxSide
+// after enlarging it by scale. Upscale does this itself; call it first to avoid
+// building a huge source image that would only be rejected.
+func CheckSize(size image.Point, scale int) error {
+	// Divide rather than multiply, so a huge scale can't overflow.
+	if longest := max(size.X, size.Y); scale > MaxSide/longest {
+		return fmt.Errorf("scale %d is too large for a %dx%d image, the preview can be at most %d pixels per side", scale, size.X, size.Y, MaxSide)
+	}
+	return nil
 }
 
 // drawLines draws a grid whose cells are the given size, skipping the outer

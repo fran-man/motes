@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"image"
+	"image/color"
 	"image/gif"
 	"image/png"
 	"os"
@@ -13,7 +15,10 @@ import (
 	"motes/internal/project"
 )
 
-const golden = "../../testdata/slime.json"
+const (
+	golden  = "../../testdata/slime.json"
+	tileset = "../../testdata/ground.json"
+)
 
 // motes runs a command line in-process and checks its exit code.
 func motes(t *testing.T, wantCode int, args ...string) (stdout, stderr string) {
@@ -126,6 +131,71 @@ func TestNewTileset(t *testing.T) {
 	}
 }
 
+func TestTile(t *testing.T) {
+	// tile should create the missing folders.
+	out := filepath.Join(t.TempDir(), "a", "b", "tiled.png")
+
+	// The defaults are 3x3 at scale 8.
+	motes(t, exitOK, "tile", tileset, "--frame", "stone", "-o", out)
+	if w, h := pngSize(t, out); w != 192 || h != 192 {
+		t.Errorf("default tile preview is %dx%d, want 192x192", w, h)
+	}
+
+	motes(t, exitOK, "tile", tileset, "--frame", "stone", "-o", out, "--repeat", "3x2", "--scale", "4")
+	p, err := project.Load(tileset)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := p.FindFrame("stone")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// With no grid, every output pixel comes straight from the text rows.
+	img := readPNG(t, out)
+	if got, want := img.Bounds().Size(), image.Pt(96, 64); got != want {
+		t.Fatalf("tile preview is %v, want %v", got, want)
+	}
+	colours := p.Colours()
+	for y := range 64 {
+		for x := range 96 {
+			want := colours[rune(f.Rows[y/4%8][x/4%8])]
+			if got := color.NRGBAModel.Convert(img.At(x, y)); got != want {
+				t.Fatalf("pixel %d,%d is %v, want %v", x, y, got, want)
+			}
+		}
+	}
+
+	// The grid keeps the size, with strong lines only between tiles.
+	motes(t, exitOK, "tile", tileset, "--frame", "stone", "-o", out, "--scale", "4", "--grid")
+	img = readPNG(t, out)
+	magenta := color.NRGBA{R: 255, B: 255, A: 255}
+	for x, isTileEdge := range map[int]bool{4: false, 32: true, 64: true} {
+		if got := color.NRGBAModel.Convert(img.At(x, 1)) == magenta; got != isTileEdge {
+			t.Errorf("column %d: tile line = %v, want %v", x, got, isTileEdge)
+		}
+	}
+
+	// Sprites can be tiled too.
+	motes(t, exitOK, "tile", golden, "--frame", "idle_0", "-o", out, "--repeat", "2x1", "--scale", "1")
+	if w, h := pngSize(t, out); w != 32 || h != 16 {
+		t.Errorf("tiled sprite is %dx%d, want 32x16", w, h)
+	}
+}
+
+func readPNG(t *testing.T, path string) image.Image {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	img, err := png.Decode(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return img
+}
+
 func TestShowColumnNumbers(t *testing.T) {
 	stdout, _ := motes(t, exitOK, "show", golden, "--frame", "idle_0")
 	if want := "    0         1\n    0123456789012345\n 0  ......"; !strings.Contains(stdout, want) {
@@ -161,6 +231,20 @@ func TestExitCodes(t *testing.T) {
 		{"zero columns", exitUsage, []string{"render", golden, "-o", out, "--columns", "0"}},
 		{"unknown kind", exitUsage, []string{"new", "map", "x", "16x16", "-o", out}},
 		{"tileset size out of range", exitError, []string{"new", "tileset", "x", "4x4", "-o", out}},
+		{"tile without frame", exitUsage, []string{"tile", tileset, "-o", out}},
+		{"tile without -o", exitUsage, []string{"tile", tileset, "--frame", "grass"}},
+		{"tile without project", exitUsage, []string{"tile", "--frame", "grass", "-o", out}},
+		{"tile to gif", exitUsage, []string{"tile", tileset, "--frame", "grass", "-o", out + ".gif"}},
+		{"tile missing frame", exitError, []string{"tile", tileset, "--frame", "nope", "-o", out}},
+		{"tile missing file", exitError, []string{"tile", "nope.json", "--frame", "grass", "-o", out}},
+		{"repeat not WxH", exitUsage, []string{"tile", tileset, "--frame", "grass", "-o", out, "--repeat", "3"}},
+		{"repeat zero columns", exitUsage, []string{"tile", tileset, "--frame", "grass", "-o", out, "--repeat", "0x3"}},
+		{"repeat negative rows", exitUsage, []string{"tile", tileset, "--frame", "grass", "-o", out, "--repeat", "3x-1"}},
+		{"repeat too large", exitError, []string{"tile", tileset, "--frame", "grass", "-o", out, "--repeat", "200x1"}},
+		{"repeat overflows", exitError, []string{"tile", tileset, "--frame", "grass", "-o", out, "--repeat", "4611686018427387904x1"}},
+		{"tile scale too large", exitError, []string{"tile", tileset, "--frame", "grass", "-o", out, "--scale", "1000"}},
+		{"tile zero scale", exitUsage, []string{"tile", tileset, "--frame", "grass", "-o", out, "--scale", "0"}},
+		{"tile grid too small", exitUsage, []string{"tile", tileset, "--frame", "grass", "-o", out, "--scale", "1", "--grid"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { motes(t, tt.code, tt.args...) })

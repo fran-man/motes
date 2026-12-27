@@ -29,6 +29,32 @@ func TestSheetPixels(t *testing.T) {
 	}
 }
 
+// Check every pixel of a tiled image against the frame's text rows. The repeat
+// is not square, to catch columns and rows being swapped.
+func TestTilePixels(t *testing.T) {
+	p, err := project.Load("../../testdata/ground.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := p.FindFrame("stone")
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := Tile(p, f, 3, 2)
+	if got, want := img.Bounds(), image.Rect(0, 0, 24, 16); got != want {
+		t.Fatalf("tiled image is %v, want %v", got, want)
+	}
+	colours := p.Colours()
+	for y := range 16 {
+		for x := range 24 {
+			ch := rune(f.Rows[y%8][x%8])
+			if got := img.NRGBAAt(x, y); got != colours[ch] {
+				t.Fatalf("pixel %d,%d is %v, want %v", x, y, got, colours[ch])
+			}
+		}
+	}
+}
+
 func TestSheetWraps(t *testing.T) {
 	p, err := project.New(project.KindSprite, "test", 8, 10)
 	if err != nil {

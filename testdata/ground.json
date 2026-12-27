@@ -1,0 +1,47 @@
+{
+  "format": "motes-project",
+  "version": 1,
+  "name": "ground",
+  "kind": "tileset",
+  "frame": {
+    "width": 8,
+    "height": 8
+  },
+  "legend": {
+    ".": null,
+    "d": "#5d3a1a",
+    "g": "#38b764",
+    "l": "#a7f070",
+    "s": "#94b0c2"
+  },
+  "frames": [
+    {
+      "name": "grass",
+      "rows": [
+        "gggggggg",
+        "glgggggg",
+        "gggggglg",
+        "gggggggg",
+        "ggglgggg",
+        "gggggggg",
+        "lggggggg",
+        "gggggggg"
+      ]
+    },
+    {
+      "name": "stone",
+      "rows": [
+        "sddddddd",
+        "ssdddddd",
+        "dddddddd",
+        "ddddsddd",
+        "dddddddd",
+        "dddddddd",
+        "dddddd..",
+        "ddddddd."
+      ]
+    }
+  ],
+  "animations": {},
+  "regions": {}
+}

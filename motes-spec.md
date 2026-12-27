@@ -147,8 +147,8 @@ One binary, `motes`. Every command is non-interactive and uses plain text output
 | `motes build SCRIPT -o DIR` | Run a script. Writes the project, sheet, sheet JSON, and preview. |
 | `motes render PROJECT -o DIR` | Rebuild outputs from a project file (no script needed). |
 | `motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME \| --animation NAME]` | Upscaled PNG of the whole sheet, or of one frame with `--frame`. With `--animation`, a looping GIF instead, and `FILE` must end in `.gif`. Default scale 8. `--grid` draws faint lines between pixels and strong ones between frames. Creates missing output folders. |
-| `motes tile PROJECT --frame NAME --repeat 3x3 -o FILE` | Tiled preview, for checking seams. |
-| `motes verify PROJECT --frame NAME` | Seam check. Compares the left and right columns, and the top and bottom rows. Lists any mismatched pixels. |
+| `motes tile PROJECT --frame NAME -o FILE [--repeat 3x3] [--scale 8] [--grid]` | PNG of one frame repeated in a grid of columns x rows and upscaled, for checking seams. Works on sprites and tilesets. `--repeat` defaults to 3x3, each side at least 1. `--grid` is off by default because lines hide seams; it draws faint lines between pixels and strong ones between tiles. Each output side can be at most 8192 pixels. Creates missing output folders. |
+| `motes verify PROJECT --frame NAME` | Seam check. Compares the left and right columns, and the top and bottom rows. Lists any mismatched pixels. **Rule under review, not built yet:** edges that meet when a tile repeats should continue the pattern, not match, so comparing them for equality is probably wrong. To be rethought after using `tile` on real examples. |
 | `motes show PROJECT [--frame NAME]` | Prints frames as text rows, so the agent can read them without a PNG. Rows and columns are numbered from 0, to match error messages. |
 | `motes help format` | Explains the project file: a complete example, the rules and the limits. |
 

@@ -29,6 +29,21 @@ func Frame(p *project.Project, f project.Frame) *image.NRGBA {
 	return img
 }
 
+// Tile draws one frame repeated in a grid of columns x rows, edge to edge, at
+// its actual size. The caller must keep the result to a sensible size.
+func Tile(p *project.Project, f project.Frame, columns, rows int) *image.NRGBA {
+	tile := Frame(p, f)
+	size := tile.Bounds().Size()
+	img := image.NewNRGBA(image.Rect(0, 0, columns*size.X, rows*size.Y))
+	for y := range rows {
+		for x := range columns {
+			at := image.Pt(x*size.X, y*size.Y)
+			draw.Draw(img, tile.Bounds().Add(at), tile, image.Point{}, draw.Src)
+		}
+	}
+	return img
+}
+
 // frameRect is where frame number i sits on the sheet. Both the PNG and the
 // JSON use it, so they can't disagree.
 func frameRect(p *project.Project, i, columns int) image.Rectangle {

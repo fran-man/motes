@@ -201,6 +201,87 @@ func encodeAnimation(w io.Writer, p *project.Project, name string, opts preview.
 	return fmt.Sprintf("%dx%d, %d frames", size.X, size.Y, len(g.Image)), gif.EncodeAll(w, g)
 }
 
+func runTile(args []string, stdout io.Writer) error {
+	flags := flag.NewFlagSet("tile", flag.ContinueOnError)
+	out := flags.String("o", "", "PNG file to write")
+	frameName := flags.String("frame", "", "frame to repeat")
+	repeat := flags.String("repeat", "3x3", "copies across and down, as COLUMNSxROWS")
+	scale := flags.Int("scale", preview.DefaultScale, "output pixels per sprite pixel")
+	grid := flags.Bool("grid", false, "draw lines between pixels and between tiles")
+	pos, err := parseArgs(flags, args, "PROJECT")
+	if err != nil {
+		return err
+	}
+	if *frameName == "" {
+		return usagef("--frame NAME is required")
+	}
+	if *out == "" {
+		return usagef("-o FILE is required")
+	}
+	if strings.EqualFold(filepath.Ext(*out), ".gif") {
+		return usagef("tile writes a PNG, so -o must not end in .gif")
+	}
+	columns, rows, err := parseRepeat(*repeat)
+	if err != nil {
+		return err
+	}
+	if *scale < 1 {
+		return usagef("--scale must be at least 1")
+	}
+	if *grid && *scale < 2 {
+		return usagef("--grid needs --scale 2 or more")
+	}
+
+	p, err := project.Load(pos[0])
+	if err != nil {
+		return err
+	}
+	f, err := p.FindFrame(*frameName)
+	if err != nil {
+		return err
+	}
+
+	// Check the size before building the tiled image, so that a huge --repeat
+	// is an error rather than running out of memory. Each tile is at least one
+	// pixel, so the first test also keeps the multiplication from overflowing.
+	if columns > preview.MaxSide || rows > preview.MaxSide {
+		return fmt.Errorf("--repeat %s is too large, the preview can be at most %d pixels per side", *repeat, preview.MaxSide)
+	}
+	frame := image.Pt(p.Frame.Width, p.Frame.Height)
+	if err := preview.CheckSize(image.Pt(columns*frame.X, rows*frame.Y), *scale); err != nil {
+		return err
+	}
+	big, err := preview.Upscale(render.Tile(p, f, columns, rows), preview.Options{
+		Scale: *scale,
+		Grid:  *grid,
+		Frame: frame, // puts the strong grid lines between tiles
+	})
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
+		return err
+	}
+	if err := writePNG(*out, big); err != nil {
+		return err
+	}
+	size := big.Bounds().Size()
+	fmt.Fprintf(stdout, "wrote %s (%dx%d)\n", *out, size.X, size.Y)
+	return nil
+}
+
+// parseRepeat parses "3x2" as 3 columns and 2 rows.
+func parseRepeat(s string) (columns, rows int, err error) {
+	columns, rows, err = parseSize(s)
+	if err != nil {
+		return 0, 0, usagef("--repeat %q is not in the form COLUMNSxROWS, for example 3x3", s)
+	}
+	if columns < 1 || rows < 1 {
+		return 0, 0, usagef("--repeat %q needs at least 1 column and 1 row", s)
+	}
+	return columns, rows, nil
+}
+
 func runShow(args []string, stdout io.Writer) error {
 	flags := flag.NewFlagSet("show", flag.ContinueOnError)
 	frameName := flags.String("frame", "", "show one frame instead of all of them")

@@ -31,6 +31,7 @@ var commands = []command{
 	{"new", "motes new sprite|tileset NAME WxH -o FILE", runNew},
 	{"render", "motes render PROJECT -o DIR [--columns 8]", runRender},
 	{"preview", "motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME | --animation NAME]", runPreview},
+	{"tile", "motes tile PROJECT --frame NAME -o FILE [--repeat 3x3] [--scale 8] [--grid]", runTile},
 	{"show", "motes show PROJECT [--frame NAME]", runShow},
 }
 
