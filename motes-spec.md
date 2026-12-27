@@ -128,7 +128,7 @@ animation idle idle_0 idle_1 fps=6 loop
 | `line` | x0 y0 x1 y1 colour | Bresenham line, including both ends. |
 | `fill` | x y colour | Flood fill, 4-connected, stops at a different colour. |
 | `region` | name x y w h | Names a rectangle in the current frame. Reusing a name replaces it. |
-| `copy` | region-name | Copies a region of the current frame into the clipboard. |
+| `copy` | region-name | Copies a region of the current frame into the clipboard. **Proposed, not built yet:** also accepts a raw rectangle, `copy x y w h`, so a temporary selection needs no saved region. |
 | `paste` | x y [flip-h\|flip-v] | Pastes the clipboard with its top left corner at x, y. |
 | `shift` | dx dy [region-name] | Moves the whole frame, or one region. |
 | `animation` | name frame ... [fps=N] [loop] | Frames in playing order, which must already exist. `fps` defaults to 8; without `loop`, loop is false. |
@@ -144,6 +144,10 @@ Rules:
 - A script stops at the first mistake, reports it with its line number (`hero.motes: line 7: set: 16,0 is outside the 16x16 frame`), and writes nothing.
 
 Regions are referred to by name after they are defined, so the agent does not juggle raw coordinates.
+
+**Regions are saved.** Every region defined with `region` is written into the project's `regions` map for each frame it was defined in. A region that is only a helper (for example, one defined to mirror a shape and then never used for art) ends up in the output. A temporary selection should not need a saved region. Proposed: `copy x y w h` with a raw rectangle (see the table above), so mirroring a shape is `copy x y w h` followed by `paste x y flip-h`, with no region left behind. A mirror operation could come later if that proves clumsy.
+
+**Proposed, not built yet:** a worked example in `motes help script` showing a symmetric sprite built with `copy` and `paste flip-h`.
 
 ### Phase 2 operations
 
@@ -166,6 +170,8 @@ One binary, `motes`. Every command is non-interactive and uses plain text output
 | `motes show PROJECT [--frame NAME]` | Prints frames as text rows, so the agent can read them without a PNG. Rows and columns are numbered from 0, to match error messages. |
 | `motes --version` | Prints the version of the binary, such as `motes 0.1.0`. It comes from the `VERSION` file at the time of the build. |
 | `motes help format` | Explains the project file: a complete example, the rules and the limits. |
+| `motes help script` | **Proposed, not built yet.** Explains the script format: every operation with its arguments, a short complete example, and the rules. Must exist in the binary, not only in `SKILL.md`, since an agent may only have `motes help`. |
+| `motes help TOPIC` / `motes COMMAND -h` | **Proposed, not built yet.** `help` takes a topic (`format`, `script`, or a command name such as `build`), so `motes help build` explains that command's arguments, flags, output files and an example. `-h` on any command prints the same text. An unknown topic lists the valid ones. |
 
 The typical loop for an agent:
 
@@ -202,6 +208,8 @@ A `SKILL.md` ships with the tool. It covers the commands, the script ops, the pr
 - Script parser and the Phase 1 operations.
 - Sprite and tileset kinds, with frames and animations.
 - `build`, `render`, `preview`, `tile`, `verify`, `show`, `new`.
+- `motes help script` and per-command help (`motes help build`, `-h`), so the binary documents itself.
+- `copy` with a raw rectangle, so temporary selections don't get saved into projects.
 - PNG sheet output.
 - Single layer.
 - `SKILL.md`.
