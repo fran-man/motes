@@ -145,7 +145,7 @@ One binary, `motes`. Every command is non-interactive and uses plain text output
 |---|---|
 | `motes new sprite\|tileset NAME WxH -o FILE` | Create a project of that kind with one blank frame, `frame_0`. Never overwrites an existing file. |
 | `motes build SCRIPT -o DIR` | Run a script. Writes the project, sheet, sheet JSON, and preview. |
-| `motes render PROJECT -o DIR` | Rebuild outputs from a project file (no script needed). |
+| `motes render PROJECT -o DIR` | Rebuild outputs from a project file (no script needed): sheet, sheet JSON and preview. `--columns` sets the frames per sheet row (default 8). |
 | `motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME \| --animation NAME]` | Upscaled PNG of the whole sheet, or of one frame with `--frame`. With `--animation`, a looping GIF instead, and `FILE` must end in `.gif`. Default scale 8. `--grid` draws faint lines between pixels and strong ones between frames. Creates missing output folders. |
 | `motes tile PROJECT --frame NAME -o FILE [--repeat 3x3] [--scale 8] [--grid]` | PNG of one frame repeated in a grid of columns x rows and upscaled, for checking seams. Works on sprites and tilesets. `--repeat` defaults to 3x3, each side at least 1. `--grid` is off by default because lines hide seams; it draws faint lines between pixels and strong ones between tiles. Each output side can be at most 8192 pixels. Creates missing output folders. |
 | `motes verify PROJECT --frame NAME` | Seam check. Compares the left and right columns, and the top and bottom rows. Lists any mismatched pixels. **Rule under review, not built yet:** edges that meet when a tile repeats should continue the pattern, not match, so comparing them for equality is probably wrong. To be rethought after using `tile` on real examples. |
@@ -170,7 +170,7 @@ Iterating directly on a project file with `set`, `show`, and `render` is also al
 - `project.json`: the source of truth (only written by `build` when the script creates a project).
 - `sheet.png`: all frames packed into a grid. Default is no padding, with frames in order, left to right and top to bottom. Column count is configurable.
 - `sheet.json`: generic metadata for any engine to read. The `fps` and `loop` values in it are copied from the project as advisory hints only. The engine is free to ignore them.
-- `preview.png`: the sheet or a single frame, upscaled with a faint grid.
+- `preview.png`: the whole sheet at scale 8 with the grid. A sheet too big for that is enlarged less, so that neither side passes 8192 pixels (the grid is dropped at scale 1). A sheet over 8192 pixels on a side gets no preview, and the command says so.
 
 Example `sheet.json`:
 

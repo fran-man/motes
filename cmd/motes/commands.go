@@ -76,23 +76,51 @@ func runRender(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	metadata, err := json.MarshalIndent(render.SheetMetadata(p, *columns), "", "  ")
+	return writeOutputs(stdout, p, *out, *columns)
+}
+
+// writeOutputs writes the files compiled from a project: the sheet, its JSON
+// and an enlarged preview.
+func writeOutputs(stdout io.Writer, p *project.Project, dir string, columns int) error {
+	metadata, err := json.MarshalIndent(render.SheetMetadata(p, columns), "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(*out, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	imagePath := filepath.Join(*out, render.SheetImageName)
-	if err := writePNG(imagePath, render.Sheet(p, *columns)); err != nil {
-		return err
-	}
-	jsonPath := filepath.Join(*out, "sheet.json")
-	if err := os.WriteFile(jsonPath, append(metadata, '\n'), 0o644); err != nil {
+	sheet := render.Sheet(p, columns)
+	imagePath := filepath.Join(dir, render.SheetImageName)
+	if err := writePNG(imagePath, sheet); err != nil {
 		return err
 	}
 	fmt.Fprintln(stdout, "wrote", imagePath)
+	jsonPath := filepath.Join(dir, "sheet.json")
+	if err := os.WriteFile(jsonPath, append(metadata, '\n'), 0o644); err != nil {
+		return err
+	}
 	fmt.Fprintln(stdout, "wrote", jsonPath)
+
+	// The preview is scaled down as needed to stay within the size limit.
+	previewPath := filepath.Join(dir, "preview.png")
+	size := sheet.Bounds().Size()
+	scale := min(preview.DefaultScale, preview.MaxSide/max(size.X, size.Y))
+	if scale < 1 {
+		fmt.Fprintf(stdout, "skipped %s: the sheet is over %d pixels on one side\n", previewPath, preview.MaxSide)
+		return nil
+	}
+	big, err := preview.Upscale(sheet, preview.Options{
+		Scale: scale,
+		Grid:  scale >= 2,
+		Frame: image.Pt(p.Frame.Width, p.Frame.Height),
+	})
+	if err != nil {
+		return err
+	}
+	if err := writePNG(previewPath, big); err != nil {
+		return err
+	}
+	fmt.Fprintln(stdout, "wrote", previewPath)
 	return nil
 }
 
