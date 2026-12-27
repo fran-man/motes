@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 
+	module "motes"
 	"motes/internal/project"
 )
 
@@ -58,6 +59,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "help", "-h", "-help", "--help":
 		return runHelp(args[1:], stdout, stderr)
+	case "--version", "-version":
+		fmt.Fprintln(stdout, "motes", module.Version)
+		return exitOK
 	}
 	for _, cmd := range commands {
 		if cmd.name != args[0] {
@@ -106,6 +110,7 @@ func printUsage(w io.Writer) {
 		fmt.Fprintln(w, "  "+cmd.usage)
 	}
 	fmt.Fprintln(w, "  motes help format")
+	fmt.Fprintln(w, "  motes --version")
 	fmt.Fprintln(w, "\nNew to motes? \"motes help format\" explains the project file.")
 }
 

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	module "motes"
 	"motes/internal/project"
 )
 
@@ -254,5 +255,13 @@ func TestExitCodes(t *testing.T) {
 	}
 	if left, _ := filepath.Glob(out + "*"); len(left) > 0 {
 		t.Errorf("a failed command still wrote output: %v", left)
+	}
+}
+
+func TestVersionFlag(t *testing.T) {
+	var stdout, stderr strings.Builder
+	code := run([]string{"--version"}, &stdout, &stderr)
+	if want := "motes " + module.Version + "\n"; code != exitOK || stdout.String() != want || stderr.Len() != 0 {
+		t.Errorf("--version: code %d, stdout %q, stderr %q; want %q", code, stdout.String(), stderr.String(), want)
 	}
 }
