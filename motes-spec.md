@@ -1,26 +1,25 @@
 # Motes: Spec v0.2
 
-A small, headless pixel art tool built for AI agents. It makes sprites, animation frames, and sprite sheets for 2D games. It has no GUI and no scripting API to fight. It is a single Go binary that reads and writes plain text, so an agent can draw, check the result, and iterate quickly.
+A small, headless pixel art tool for AI agents. It makes sprites, animation frames and sprite sheets for 2D games. It has no GUI and no scripting API. It is a single Go binary that reads and writes plain text, so an agent can draw, check the result and iterate.
 
-Inspired by Sculta (a headless 3D engine for agents) and by GIMP's XCF idea: an editable source file that is separate from the exported output.
+Inspired by Sculta (a headless 3D engine for agents) and by GIMP's XCF idea: an editable source file, separate from the exported output.
 
 ---
 
 ## 1. Goals
 
 - Make pixel art sprites and animation frames without GIMP.
-- Let an agent work in text: write a script, run it, look at the preview, adjust, repeat.
-- Keep a source file (project) that is editable and diffable in git.
-- Export a generic output: a PNG sprite sheet. Not tied to any game engine.
-- Support sizes from 8x8 up to 64x64 frames, with sheets of many frames.
+- Let an agent work in text: write a script, build it, preview it, adjust, repeat.
+- Keep a source file (the project) that is editable and diffable in git.
+- Export a generic output: a PNG sprite sheet, not tied to any game engine.
+- Frame sizes from 8x8 to 64x64, with sheets of any number of frames.
 
-## 2. Non-goals (for now)
+## 2. Non-goals
 
-- No GUI, no interactive editor.
-- No engine-specific formats (no Godot `.tres`, no Unity). Godot can load the generic output.
-- No full colour depth. Phase 1 uses free colour with a legend capped at about 90 colours per sprite.
-- No layers in phase 1. Planned for phase 2.
-- No MCP server in phase 1. Planned for phase 3.
+- No GUI and no interactive editor.
+- No engine-specific formats (no Godot `.tres`, no Unity). Godot can load the generic PNG.
+- No colour depth beyond the legend cap of 90 colours per sprite (section 4).
+- No layers, MCP server or tileset packing in phase 1 (see section 9).
 
 ---
 
@@ -28,16 +27,16 @@ Inspired by Sculta (a headless 3D engine for agents) and by GIMP's XCF idea: an 
 
 | Concept | What it is |
 |---|---|
-| **Project** | A JSON file. The source of truth: the pixels, frame names, animations, and palette legend. It holds no record of how it was made. |
-| **Script** | An optional text recipe of operations that builds or edits a project. Kept only if you want a record of how a sprite was made. |
-| **Sprite** | A project of kind `sprite`. Has a fixed frame size and any number of named frames. |
-| **Frame** | One image of fixed width and height, stored as text rows. |
-| **Animation** | A named ordered list of frames, with fps and loop flag. |
-| **Legend** | A map from single characters to colours. Each sprite defines its own legend. |
-| **Region** | A named rectangle inside a frame ("head", "left-leg"). Used to refer to parts of an image without raw coordinates. |
-| **Tileset** | A project of kind `tileset`. Same as a sprite, but tiles are meant to repeat seamlessly. Edge checks are available. |
+| **Project** | A JSON file. The source of truth for pixels, frame names, animations, regions and legend. |
+| **Script** | An optional text recipe of operations that builds a project. Kept if you want a record of how it was made. |
+| **Sprite** | A project of kind `sprite`: a fixed frame size and any number of named frames. |
+| **Tileset** | A project of kind `tileset`. Like a sprite, but its tiles are meant to repeat seamlessly. |
+| **Frame** | One image of the project's fixed width and height, stored as text rows. |
+| **Animation** | A named, ordered list of frames, with `fps` and `loop` hints. |
+| **Legend** | A map from single characters to colours. Each project has its own legend. |
+| **Region** | A named rectangle inside one frame ("head", "left-leg"), saved in the project (section 4). |
 
-**Rule:** the project file is the truth. The script is a recipe that produced it. The sheet PNG is compiled output, rebuilt on demand.
+**Source of truth:** the project file holds the result. A script, if you use one, is the recipe that builds the project. `build` regenerates the project from its script, so for a script-built project, edit the script, not the JSON. A project made with `motes new`, or written by hand, has no script; its JSON is edited directly. The sheet PNG is output, rebuilt on demand.
 
 ---
 
@@ -67,7 +66,17 @@ Plain JSON. Pixels are stored as rows of text, one character per pixel. An agent
         "...ksssssk......",
         "...ksksssk......",
         "...ksssssk......",
-        "....kkkkkk......"
+        "....kkkkkk......",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
       ]
     }
   ],
@@ -75,27 +84,29 @@ Plain JSON. Pixels are stored as rows of text, one character per pixel. An agent
     "idle": { "frames": ["idle_0"], "fps": 6, "loop": true }
   },
   "regions": {
-    "idle_0": { "head": { "x": 3, "y": 1, "w": 6, "h": 5 } }
+    "idle_0": { "head": { "x": 4, "y": 1, "w": 6, "h": 6 } }
   }
 }
 ```
 
 Rules:
 
-- `rows` must have exactly `frame.height` entries, each exactly `frame.width` characters. Anything else is an error.
-- `.` is reserved for transparent by convention. Its legend value is `null`. Phase 1 has exactly two transparency states: fully see-through or solid.
-- Every other character must appear in `legend` with a hex colour. Colours are free. Nothing is restricted to a fixed palette.
-- A legend has at most about 90 entries in phase 1. The characters are `a-z A-Z 0-9` and a small set of symbols. Going over the cap is a clear error.
-- `name` names the output files, so it can only use letters `a-z` and `A-Z`, digits, `_` and `-`, and can't be empty.
+- `format` is always `"motes-project"`. `version` is the format version (currently `1`), not the tool's version.
+- `rows` has exactly `frame.height` entries, each exactly `frame.width` characters. Anything else is an error.
+- `.` means transparent and its legend value is `null`. A pixel is either fully transparent or one solid colour. There is no partial transparency.
+- Every other character must appear in `legend` with a hex colour. Colours are free; nothing is restricted to a fixed palette.
+- The legend has at most 90 entries in phase 1. Legend characters are `a-z`, `A-Z`, `0-9`, plus the symbols listed in section 11. Going over the cap is a clear error.
+- `name` is used for output filenames. It may use only letters, digits, `_` and `-`, and cannot be empty.
 - Frame names are unique within the project.
-- `animations` lists the frames in order, so an agent arriving cold can see which frame follows which without a script. This is deliberate redundancy.
-- `fps` and `loop` are advisory hints only. They record the rhythm the sprite was drawn for, so a later agent doesn't have to guess. The tool uses `fps` to set the speed of an animated GIF preview (8 if there is no usable value). GIF previews always loop, whatever `loop` says. Nothing is bound to how the game plays the animation. The engine or game code decides the real timing and looping.
+- `animations` lists frames in playing order. This repeats information from the script on purpose, so an agent reading only the file can see the order.
+- `regions` is keyed by frame name, then region name. A region belongs to the frame it was defined in. Frames with no regions are omitted.
+- `fps` and `loop` are advisory: they record the rhythm the sprite was drawn for. `preview --animation` uses `fps` for GIF speed (8 if missing or unusable), and GIF previews always loop. The game decides the real timing and looping.
 
 ---
 
 ## 5. Script format
 
-A line-based text file. One operation per line. Words are separated by spaces. A `#` at the start of a word starts a comment, so the `#` in `k=#1a1c2c` doesn't.
+A line-based text file. One operation per line. Words are separated by spaces. A `#` at the start of a word starts a comment, so the `#` in `k=#1a1c2c` does not.
 
 ```
 new sprite hero 16x16
@@ -121,66 +132,73 @@ animation idle idle_0 idle_1 fps=6 loop
 | Op | Arguments | Notes |
 |---|---|---|
 | `new sprite` / `new tileset` | name WxH | Starts a project. Must be the first operation, and appear once. |
-| `palette` | char=#hex ... | Adds to the legend. Can appear anywhere after `new`. A character can't be given a second, different colour. |
-| `frame` | name [copy OTHER] | Starts a blank frame, or a copy of an earlier one including its regions. Later drawing goes to this frame. |
+| `palette` | char=#hex ... | Adds to the legend. Can appear anywhere after `new`. A character cannot get a second, different colour. |
+| `frame` | name [copy OTHER] | Starts a new blank frame, or a copy of an earlier frame including its regions. Later drawing ops act on this frame. |
 | `set` | x y colour | One pixel. |
 | `rect` | x y w h colour [fill\|outline] | Default is fill. |
 | `line` | x0 y0 x1 y1 colour | Bresenham line, including both ends. |
 | `fill` | x y colour | Flood fill, 4-connected, stops at a different colour. |
-| `region` | name x y w h | Names a rectangle in the current frame. Reusing a name replaces it. |
-| `copy` | region-name | Copies a region of the current frame into the clipboard. **Proposed, not built yet:** also accepts a raw rectangle, `copy x y w h`, so a temporary selection needs no saved region. |
-| `paste` | x y [flip-h\|flip-v] | Pastes the clipboard with its top left corner at x, y. |
-| `shift` | dx dy [region-name] | Moves the whole frame, or one region. |
-| `animation` | name frame ... [fps=N] [loop] | Frames in playing order, which must already exist. `fps` defaults to 8; without `loop`, loop is false. |
+| `region` | name x y w h | Names a rectangle in the current frame. Reusing a name in the same frame replaces it. |
+| `copy` | region-name | Copies a region of the current frame to the clipboard. |
+| `paste` | x y [flip-h\|flip-v] | Pastes the clipboard with its top-left corner at x, y. |
+| `shift` | dx dy [region-name] | Moves the whole frame, or only the named region. |
+| `animation` | name frame ... [fps=N] [loop] | Frames in playing order; they must already exist. `fps` defaults to 8. Without `loop`, the animation does not loop. |
+
+Coordinates start at 0 in the top-left corner. In `x y w h`, `x` and `y` are the top-left corner and `w` and `h` are width and height.
 
 Rules:
 
-- A colour is a legend character defined by an earlier `palette`, or `.` for transparent. There are no inline hex colours. `#` can't be used as a legend character in a script, since it starts a comment.
-- `set`, `rect`, `line`, `fill` and `region` must stay inside the frame; anything outside is an error. `paste` and `shift` may go over the edge, and what falls outside is lost.
-- Transparent pixels in the clipboard, or in a region being moved, leave what is underneath them.
-- `shift` leaves transparent space behind. Regions that move with their pixels are trimmed to the frame, and dropped if they leave it. Shifting the whole frame moves all its regions; shifting one region moves only that region's rectangle.
+- A colour is a legend character defined by an earlier `palette`, or `.` for transparent. There are no inline hex colours. `#` cannot be a legend character in a script, because it starts a comment.
+- `set`, `rect`, `line`, `fill` and `region` must stay inside the frame; anything outside is an error.
+- `paste` and `shift` may go past the frame edge. The part outside is lost.
+- Transparent pixels in the clipboard leave what is underneath them unchanged when pasted.
+- `shift` leaves transparent space where the pixels were. Shifting the whole frame moves all its regions. Shifting one region moves only that region's pixels and rectangle. A region moved partly outside the frame is trimmed to the frame; one moved fully outside is deleted.
 - The clipboard lasts for the whole script run, across frames. It is never saved in the project.
-- Frames go into the project in the order they are declared. There is no automatic `frame_0`, so a script needs at least one `frame`.
+- Frames appear in the project in the order they are declared. A script creates no frame automatically, so it needs at least one `frame`. (`motes new` is different: it creates a blank `frame_0`.)
 - A script stops at the first mistake, reports it with its line number (`hero.motes: line 7: set: 16,0 is outside the 16x16 frame`), and writes nothing.
 
 Regions are referred to by name after they are defined, so the agent does not juggle raw coordinates.
 
-**Regions are saved.** Every region defined with `region` is written into the project's `regions` map for each frame it was defined in. A region that is only a helper (for example, one defined to mirror a shape and then never used for art) ends up in the output. A temporary selection should not need a saved region. Proposed: `copy x y w h` with a raw rectangle (see the table above), so mirroring a shape is `copy x y w h` followed by `paste x y flip-h`, with no region left behind. A mirror operation could come later if that proves clumsy.
+**Regions are saved.** Every `region` is written to the project's `regions` for the frame it was defined in, even if it is only a helper used for copying or shifting. To select an area without saving a region, see the proposal below.
 
-**Proposed, not built yet:** a worked example in `motes help script` showing a symmetric sprite built with `copy` and `paste flip-h`.
+**Proposed, not built yet:**
+- `copy x y w h` takes a raw rectangle, so a temporary selection saves nothing. A symmetric sprite would then be `copy x y w h` followed by `paste x y flip-h`.
+- A worked example of a symmetric sprite in `motes help script`.
 
 ### Phase 2 operations
 
-`circle`, `ellipse`, `bezier` (rasterised onto the grid), `outline` (auto-draws a dark border around a sprite's shape), `recolour` (swap one colour for another across a frame or region), `layer` (see section 9).
+`circle`, `ellipse`, `bezier` (rasterised onto the grid), `outline` (auto-draws a dark border around a sprite's shape), `recolour` (swap one colour for another across a frame or region), `layer` (section 9).
 
 ---
 
 ## 6. Command line
 
-One binary, `motes`. Every command is non-interactive and uses plain text output, with clear exit codes.
+One binary, `motes`. Every command is non-interactive, prints plain text and uses clear exit codes. Commands marked *not built* are planned only.
 
 | Command | Purpose |
 |---|---|
-| `motes new sprite\|tileset NAME WxH -o FILE` | Create a project of that kind with one blank frame, `frame_0`. Never overwrites an existing file. |
-| `motes build SCRIPT -o DIR` | Run a script. Writes `<name>.json` and `<name>.png`, replacing any already in `DIR`. |
-| `motes render PROJECT -o DIR` | Rebuild outputs from a project file (no script needed): the sheet, `<name>.png`. `--columns` sets the frames per sheet row (default 8). |
-| `motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME \| --animation NAME]` | Upscaled PNG of the whole sheet, or of one frame with `--frame`. With `--animation`, a looping GIF instead, and `FILE` must end in `.gif`. Default scale 8. `--grid` draws faint lines between pixels and strong ones between frames. Creates missing output folders. |
-| `motes tile PROJECT --frame NAME -o FILE [--repeat 3x3] [--scale 8] [--grid]` | PNG of one frame repeated in a grid of columns x rows and upscaled, for checking seams. Works on sprites and tilesets. `--repeat` defaults to 3x3, each side at least 1. `--grid` is off by default because lines hide seams; it draws faint lines between pixels and strong ones between tiles. Each output side can be at most 8192 pixels. Creates missing output folders. |
-| `motes verify PROJECT --frame NAME` | Seam check. Compares the left and right columns, and the top and bottom rows. Lists any mismatched pixels. **Rule under review, not built yet:** edges that meet when a tile repeats should continue the pattern, not match, so comparing them for equality is probably wrong. To be rethought after using `tile` on real examples. |
-| `motes show PROJECT [--frame NAME]` | Prints frames as text rows, so the agent can read them without a PNG. Rows and columns are numbered from 0, to match error messages. |
-| `motes --version` | Prints the version of the binary, such as `motes 0.1.0`. It comes from the `VERSION` file at the time of the build. |
+| `motes new sprite\|tileset NAME WxH -o FILE` | Creates a project with one blank frame, `frame_0`. Never overwrites an existing file. |
+| `motes build SCRIPT -o DIR` | Runs a script. Writes `<name>.json` and `<name>.png` into `DIR`, replacing any already there. |
+| `motes render PROJECT -o DIR [--columns N]` | Writes `<name>.png` from a project file. No script needed, and the JSON is not rewritten. `--columns` sets frames per sheet row (default 8). |
+| `motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME \| --animation NAME]` | Upscaled PNG of the whole sheet, or of one frame with `--frame`. With `--animation`, a looping GIF instead; `FILE` must end in `.gif`. `--grid` draws faint lines between pixels and strong lines between frames. Creates missing output folders. |
+| `motes tile PROJECT --frame NAME -o FILE [--repeat 3x3] [--scale 8] [--grid]` | PNG of one frame repeated in a grid of columns x rows, upscaled, for checking seams. Works on sprites and tilesets. `--repeat` defaults to 3x3, each side at least 1. `--grid` is off by default because lines hide seams; when on, it draws faint lines between pixels and strong lines between tiles. Each output side is at most 8192 pixels. Creates missing output folders. |
+| `motes show PROJECT [--frame NAME]` | Prints frames as text rows, so an agent can read them without a PNG. Rows and columns are numbered from 0, to match error messages. |
+| `motes verify PROJECT --frame NAME` | *Not built.* Planned seam check. See the note below. |
+| `motes --version` | Prints the binary's version, such as `motes 0.1.0`, from the `VERSION` file at build time. |
 | `motes help format` | Explains the project file: a complete example, the rules and the limits. |
-| `motes help script` | **Proposed, not built yet.** Explains the script format: every operation with its arguments, a short complete example, and the rules. Must exist in the binary, not only in `SKILL.md`, since an agent may only have `motes help`. |
-| `motes help TOPIC` / `motes COMMAND -h` | **Proposed, not built yet.** `help` takes a topic (`format`, `script`, or a command name such as `build`), so `motes help build` explains that command's arguments, flags, output files and an example. `-h` on any command prints the same text. An unknown topic lists the valid ones. |
+| `motes help script` | *Not built.* Explains the script format: every operation with its arguments, a short example and the rules. It must be in the binary, not only in `SKILL.md`, since an agent may have only `motes help`. |
+| `motes help TOPIC` / `motes COMMAND -h` | *Not built.* `TOPIC` is `format`, `script` or a command name such as `build`. `-h` on any command prints the same text. An unknown topic lists the valid ones. |
+
+**`verify` rule (under review):** the planned check compares the left and right columns, and the top and bottom rows, for equality. That is probably wrong: edges that meet when a tile repeats should continue a pattern, not match. Rethink it after using `tile` on real examples.
 
 The typical loop for an agent:
 
 1. Write or edit a script.
 2. `motes build` it.
-3. Make a picture with `motes preview` and look at it.
+3. `motes preview` it and look at the result.
 4. Adjust and repeat.
 
-Iterating directly on a project file with `set`, `show`, and `render` is also allowed.
+For a project with no script, edit its JSON rows directly, then use `render`, `show` and `preview`. `set` is a script operation only; there is no `motes set` command.
 
 ---
 
@@ -188,16 +206,16 @@ Iterating directly on a project file with `set`, `show`, and `render` is also al
 
 `build` and `render` write to an output directory, naming files after the project's `name`. Neither makes an enlarged picture; use `motes preview` for that.
 
-- `<name>.json`: the source of truth. Only `build` writes it, and it overwrites one already there, so hand edits to a built project are lost on the next build.
-- `<name>.png`: the sheet, with all frames packed into a grid. Default is no padding, with frames in order, left to right and top to bottom. Column count is configurable.
+- `<name>.json`: written by `build` only. It overwrites any existing file, so hand edits to a script-built project are lost on the next build.
+- `<name>.png`: the sheet. Frames are packed into a grid with no padding, in project order, left to right and top to bottom. Each cell is exactly one frame's size. The column count is set by `--columns` (default 8) on `render`.
 
-There is no metadata file for now: the target is Godot, which manages animations itself. Frames are on the sheet in project order, each the size of one frame.
+There is no metadata file for now. The target is Godot, which manages animations itself.
 
 ---
 
 ## 8. Agent documentation
 
-A `SKILL.md` ships with the tool. It covers the commands, the script ops, the project format, and the iterate-and-preview loop. This is what the agent reads first. If the tool is hard to explain in this file, the tool is too complicated.
+A `SKILL.md` ships with the tool. It covers the commands, the script operations, the project format and the preview loop, and it is the first thing an agent reads. The binary's own help (section 6) must cover the same script and format details, so the tool can be used from `motes help` alone.
 
 ---
 
@@ -205,25 +223,23 @@ A `SKILL.md` ships with the tool. It covers the commands, the script ops, the pr
 
 **Phase 1 (current focus)**
 - Project JSON read and write, with validation.
-- Script parser and the Phase 1 operations.
-- Sprite and tileset kinds, with frames and animations.
-- `build`, `render`, `preview`, `tile`, `verify`, `show`, `new`.
-- `motes help script` and per-command help (`motes help build`, `-h`), so the binary documents itself.
-- `copy` with a raw rectangle, so temporary selections don't get saved into projects.
-- PNG sheet output.
-- Single layer.
+- Script parser and the phase 1 operations (section 5).
+- Sprite and tileset kinds, with frames, animations and regions.
+- Commands: `new`, `build`, `render`, `preview`, `tile`, `show`, `help`.
+- PNG sheet output, single layer.
+- Built-in help for the script format and for each command (section 6).
 - `SKILL.md`.
-- Sizes from 8x8 to 64x64, with sheets of any count.
 
 **Phase 2**
 - Shapes: circle, ellipse, bezier, outline.
 - Recolour.
-- Layers: each layer is its own rows grid. Compose in order. Layers are added to the project format as an optional list, so phase 1 projects still load.
+- Layers: each layer is its own rows grid, composed in order. Layers are an optional list in the project format, so phase 1 projects still load.
 - Palette swap helpers.
+- `verify`, once its rule is settled.
 
 **Phase 3**
 - MCP server, keeping a canvas open between calls.
-- Colour depth beyond about 90 colours: two-character codes or a numbered 256-colour palette. The legend format is designed so this can be added without breaking projects.
+- Colour depth beyond the legend cap: two-character codes or a numbered 256-colour palette. The legend format is designed so this can be added without breaking projects.
 - Tileset packing helpers.
 
 ---
@@ -239,14 +255,15 @@ A `SKILL.md` ships with the tool. It covers the commands, the script ops, the pr
   - `internal/raster/`: drawing primitives (rect, line, fill, shapes).
   - `internal/render/`: sheet packing, preview, tile preview.
   - `internal/verify/`: seam checks.
-- Tests with small golden files: a known script produces a known PNG and JSON.
-- Errors are specific and machine-readable where possible (for example: `frame idle_0 row 3 has 15 characters, expected 16`).
+- Tests use small golden files: a known script produces a known PNG and JSON.
+- Errors are specific and machine-readable where possible, for example: `frame idle_0 row 3 has 15 characters, expected 16`.
 
 ---
 
 ## 11. Open questions
 
-1. **Name.** Settled on "Motes" (the binary and project format are named `motes`). Clashes with existing repos are acceptable for a hobby project and can be renamed later.
-2. **Sheet layout.** Fixed column count, or pack by height?
-3. **Animation metadata.** Is fps and loop enough, or do we need per-frame durations and named events?
-4. **Project versioning.** Bump `version` when the format changes, and write a migration on load?
+1. **Legend symbols.** Which symbol characters are allowed in legend keys, beyond `a-z`, `A-Z` and `0-9`? The list must be exact, because an agent cannot guess it.
+2. **Build columns.** Does `build` take `--columns`, or always use the default of 8?
+3. **Padding.** Is sheet padding an option? If so, what is its flag?
+4. **Animation metadata.** Are `fps` and `loop` enough, or do we need per-frame durations and named events?
+5. **Project versioning.** Bump `version` when the format changes, and write a migration on load?
