@@ -125,3 +125,13 @@ func checkError(t *testing.T, err error, want string) {
 		t.Errorf("error %q does not contain %q", err, want)
 	}
 }
+
+// The example in "motes help format" must be a project that motes accepts.
+func TestFormatHelpExample(t *testing.T) {
+	if _, err := Parse([]byte(formatExample)); err != nil {
+		t.Errorf("example is not valid: %v", err)
+	}
+	if !strings.Contains(FormatHelp(), formatExample) {
+		t.Error("help does not include the example")
+	}
+}

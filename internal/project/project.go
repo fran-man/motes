@@ -8,7 +8,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -56,7 +58,8 @@ type Frame struct {
 }
 
 // Animation is an ordered list of frame names. FPS and Loop are advisory
-// hints: motes copies them to sheet.json and never acts on them.
+// hints for the game: motes copies them to sheet.json. The only thing motes uses
+// itself is FPS, to set the speed of an animated preview.
 type Animation struct {
 	Frames []string `json:"frames"`
 	FPS    float64  `json:"fps"`
@@ -173,6 +176,19 @@ func (p *Project) Save(path string) error {
 		return err
 	}
 	return os.WriteFile(path, buf.Bytes(), 0o644)
+}
+
+// FindAnimation returns the named animation's details, or an error listing the
+// names that exist.
+func (p *Project) FindAnimation(name string) (Animation, error) {
+	if a, ok := p.Animations[name]; ok {
+		return a, nil
+	}
+	if len(p.Animations) == 0 {
+		return Animation{}, fmt.Errorf("no animation named %q, the project has none", name)
+	}
+	names := slices.Sorted(maps.Keys(p.Animations))
+	return Animation{}, fmt.Errorf("no animation named %q (animations: %s)", name, strings.Join(names, ", "))
 }
 
 // FindFrame returns the named frame, or an error listing the names that exist.

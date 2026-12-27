@@ -88,7 +88,7 @@ Rules:
 - A legend has at most about 90 entries in phase 1. The characters are `a-z A-Z 0-9` and a small set of symbols. Going over the cap is a clear error.
 - Frame names are unique within the project.
 - `animations` lists the frames in order, so an agent arriving cold can see which frame follows which without a script. This is deliberate redundancy.
-- `fps` and `loop` are advisory hints only. They record the rhythm the sprite was drawn for, so a later agent doesn't have to guess. The tool never uses them for anything except copying them into `sheet.json`. Nothing is bound to how the game plays the animation. The engine or game code decides the real timing and looping.
+- `fps` and `loop` are advisory hints only. They record the rhythm the sprite was drawn for, so a later agent doesn't have to guess. The tool copies them into `sheet.json`, and uses `fps` to set the speed of an animated GIF preview (8 if there is no usable value). GIF previews always loop, whatever `loop` says. Nothing is bound to how the game plays the animation. The engine or game code decides the real timing and looping.
 
 ---
 
@@ -146,10 +146,11 @@ One binary, `motes`. Every command is non-interactive and uses plain text output
 | `motes new sprite NAME WxH -o FILE` | Create an empty project. |
 | `motes build SCRIPT -o DIR` | Run a script. Writes the project, sheet, sheet JSON, and preview. |
 | `motes render PROJECT -o DIR` | Rebuild outputs from a project file (no script needed). |
-| `motes preview PROJECT -o FILE [--scale 8] [--grid]` | Upscaled PNG for the agent to look at. Default scale 8, optional faint pixel grid. |
+| `motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME \| --animation NAME]` | Upscaled PNG of the whole sheet, or of one frame with `--frame`. With `--animation`, a looping GIF instead, and `FILE` must end in `.gif`. Default scale 8. `--grid` draws faint lines between pixels and strong ones between frames. Creates missing output folders. |
 | `motes tile PROJECT --frame NAME --repeat 3x3 -o FILE` | Tiled preview, for checking seams. |
 | `motes verify PROJECT --frame NAME` | Seam check. Compares the left and right columns, and the top and bottom rows. Lists any mismatched pixels. |
-| `motes show PROJECT [--frame NAME]` | Prints frames as text rows, so the agent can read them without a PNG. |
+| `motes show PROJECT [--frame NAME]` | Prints frames as text rows, so the agent can read them without a PNG. Rows and columns are numbered from 0, to match error messages. |
+| `motes help format` | Explains the project file: a complete example, the rules and the limits. |
 
 The typical loop for an agent:
 

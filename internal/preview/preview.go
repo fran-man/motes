@@ -1,5 +1,5 @@
-// Package preview enlarges pixel art so it is easy to look at. It works on any
-// image and knows nothing about projects.
+// Package preview enlarges pixel art so it is easy to look at, as a still image
+// or an animated GIF. It works on any image and knows nothing about projects.
 package preview
 
 import (
@@ -17,20 +17,36 @@ const (
 	maxSide = 8192
 )
 
-// gridColour is a half-transparent mid grey, which shows up faintly on both
-// dark and light pixels.
-var gridColour = color.NRGBA{R: 128, G: 128, B: 128, A: 128}
+var (
+	// gridColour is a half-transparent mid grey, which shows up faintly on both
+	// dark and light pixels.
+	gridColour = color.NRGBA{R: 128, G: 128, B: 128, A: 128}
+
+	// frameColour is a solid magenta, chosen because sprites rarely use it.
+	frameColour = color.NRGBA{R: 255, G: 0, B: 255, A: 255}
+)
+
+// Options controls how an image is enlarged.
+type Options struct {
+	Scale int  // output pixels per source pixel
+	Grid  bool // draw faint lines between pixels, and strong ones between frames
+
+	// Frame is the size of one frame in source pixels. It tells the grid where
+	// the frame boundaries are. Zero means don't mark any.
+	Frame image.Point
+}
 
 // Upscale enlarges src by a whole number, turning each pixel into a
 // scale x scale block. Transparent pixels stay transparent.
 //
-// With grid set, a line one output pixel wide is drawn along the left and top
-// of each block, except at the image's outer edge. The size doesn't change.
-func Upscale(src *image.NRGBA, scale int, grid bool) (*image.NRGBA, error) {
+// Grid lines run along the left and top of a block, never on the image's outer
+// edge, and don't change the size of the output.
+func Upscale(src *image.NRGBA, opts Options) (*image.NRGBA, error) {
+	scale := opts.Scale
 	if scale < 1 {
 		return nil, fmt.Errorf("scale is %d, expected at least 1", scale)
 	}
-	if grid && scale < 2 {
+	if opts.Grid && scale < 2 {
 		return nil, fmt.Errorf("a grid needs a scale of at least 2, or it would cover the image")
 	}
 	b := src.Bounds()
@@ -46,15 +62,34 @@ func Upscale(src *image.NRGBA, scale int, grid bool) (*image.NRGBA, error) {
 			dst.SetNRGBA(x, y, src.NRGBAAt(b.Min.X+x/scale, b.Min.Y+y/scale))
 		}
 	}
-
-	if grid {
-		line := image.NewUniform(gridColour)
-		for x := scale; x < w; x += scale {
-			draw.Draw(dst, image.Rect(x, 0, x+1, h), line, image.Point{}, draw.Over)
-		}
-		for y := scale; y < h; y += scale {
-			draw.Draw(dst, image.Rect(0, y, w, y+1), line, image.Point{}, draw.Over)
-		}
+	if opts.Grid {
+		drawLines(dst, image.Pt(scale, scale), 1, gridColour)
+		// Frame lines get thicker at large scales so they stay easy to spot.
+		drawLines(dst, opts.Frame.Mul(scale), max(1, scale/8), frameColour)
 	}
 	return dst, nil
+}
+
+// drawLines draws a grid whose cells are the given size, skipping the outer
+// edge. A cell size of zero draws nothing.
+func drawLines(dst *image.NRGBA, cell image.Point, thickness int, c color.NRGBA) {
+	if cell.X < 1 || cell.Y < 1 {
+		return
+	}
+	line := image.NewUniform(c)
+	b := dst.Bounds()
+	for x := cell.X; x < b.Max.X; x += cell.X {
+		draw.Draw(dst, image.Rect(x, 0, x+thickness, b.Max.Y), line, image.Point{}, draw.Over)
+	}
+	for y := cell.Y; y < b.Max.Y; y += cell.Y {
+		// Draw between the vertical lines, not across them. A see-through
+		// colour applied twice would make a darker dot at every crossing.
+		for x := 0; x < b.Max.X; x += cell.X {
+			left := x
+			if x > 0 {
+				left += thickness
+			}
+			draw.Draw(dst, image.Rect(left, y, x+cell.X, y+thickness), line, image.Point{}, draw.Over)
+		}
+	}
 }

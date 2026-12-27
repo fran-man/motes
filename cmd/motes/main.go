@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"motes/internal/project"
 )
 
 // Exit codes.
@@ -28,7 +30,7 @@ type command struct {
 var commands = []command{
 	{"new", "motes new sprite NAME WxH -o FILE", runNew},
 	{"render", "motes render PROJECT -o DIR [--columns 8]", runRender},
-	{"preview", "motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME]", runPreview},
+	{"preview", "motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME | --animation NAME]", runPreview},
 	{"show", "motes show PROJECT [--frame NAME]", runShow},
 }
 
@@ -53,8 +55,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	switch args[0] {
 	case "help", "-h", "-help", "--help":
-		printUsage(stdout)
-		return exitOK
+		return runHelp(args[1:], stdout, stderr)
 	}
 	for _, cmd := range commands {
 		if cmd.name != args[0] {
@@ -81,11 +82,29 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return exitUsage
 }
 
+// runHelp prints the command list, or a longer page when given a topic.
+func runHelp(args []string, stdout, stderr io.Writer) int {
+	switch {
+	case len(args) == 0:
+		printUsage(stdout)
+		return exitOK
+	case len(args) == 1 && args[0] == "format":
+		fmt.Fprint(stdout, project.FormatHelp())
+		return exitOK
+	default:
+		fmt.Fprintf(stderr, "motes help: unknown topic %q\n", strings.Join(args, " "))
+		printUsage(stderr)
+		return exitUsage
+	}
+}
+
 func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "usage:")
 	for _, cmd := range commands {
 		fmt.Fprintln(w, "  "+cmd.usage)
 	}
+	fmt.Fprintln(w, "  motes help format")
+	fmt.Fprintln(w, "\nNew to motes? \"motes help format\" explains the project file.")
 }
 
 // parseArgs parses flags and returns the positional arguments, of which there

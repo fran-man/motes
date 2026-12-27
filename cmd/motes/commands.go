@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"image"
+	"image/gif"
 	"image/png"
 	"io"
 	"io/fs"
@@ -96,10 +97,11 @@ func runRender(args []string, stdout io.Writer) error {
 
 func runPreview(args []string, stdout io.Writer) error {
 	flags := flag.NewFlagSet("preview", flag.ContinueOnError)
-	out := flags.String("o", "", "PNG file to write")
+	out := flags.String("o", "", "file to write: a GIF with --animation, otherwise a PNG")
 	scale := flags.Int("scale", preview.DefaultScale, "output pixels per sprite pixel")
-	grid := flags.Bool("grid", false, "draw a faint line between pixels")
+	grid := flags.Bool("grid", false, "draw lines between pixels and between frames")
 	frameName := flags.String("frame", "", "preview one frame instead of the whole sheet")
+	animationName := flags.String("animation", "", "preview an animation as a moving GIF")
 	pos, err := parseArgs(flags, args, "PROJECT")
 	if err != nil {
 		return err
@@ -113,30 +115,89 @@ func runPreview(args []string, stdout io.Writer) error {
 	if *grid && *scale < 2 {
 		return usagef("--grid needs --scale 2 or more")
 	}
+	if *frameName != "" && *animationName != "" {
+		return usagef("--frame and --animation can't be used together")
+	}
+	// Catch a mismatched extension, or we'd write a PNG called walk.gif.
+	isGIF := strings.EqualFold(filepath.Ext(*out), ".gif")
+	if *animationName != "" && !isGIF {
+		return usagef("--animation writes a GIF, so -o must end in .gif")
+	}
+	if *animationName == "" && isGIF {
+		return usagef("a .gif preview needs --animation NAME")
+	}
 
 	p, err := project.Load(pos[0])
 	if err != nil {
 		return err
 	}
-	var img *image.NRGBA
-	if *frameName == "" {
-		img = render.Sheet(p, render.DefaultColumns)
-	} else {
-		f, err := p.FindFrame(*frameName)
-		if err != nil {
-			return err
-		}
-		img = render.Frame(p, f)
+	opts := preview.Options{
+		Scale: *scale,
+		Grid:  *grid,
+		Frame: image.Pt(p.Frame.Width, p.Frame.Height),
 	}
-	big, err := preview.Upscale(img, *scale, *grid)
+
+	// Encode in memory first, so that a failure leaves no file behind.
+	var buf bytes.Buffer
+	var summary string
+	if *animationName != "" {
+		summary, err = encodeAnimation(&buf, p, *animationName, opts)
+	} else {
+		summary, err = encodeStill(&buf, p, *frameName, opts)
+	}
 	if err != nil {
 		return err
 	}
-	if err := writePNG(*out, big); err != nil {
+	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "wrote %s (%dx%d)\n", *out, big.Bounds().Dx(), big.Bounds().Dy())
+	if err := os.WriteFile(*out, buf.Bytes(), 0o644); err != nil {
+		return err
+	}
+	fmt.Fprintf(stdout, "wrote %s (%s)\n", *out, summary)
 	return nil
+}
+
+// encodeStill writes a PNG of one frame, or of the whole sheet if frameName is
+// empty. It returns a short description of the result.
+func encodeStill(w io.Writer, p *project.Project, frameName string, opts preview.Options) (string, error) {
+	img := render.Sheet(p, render.DefaultColumns)
+	if frameName != "" {
+		f, err := p.FindFrame(frameName)
+		if err != nil {
+			return "", err
+		}
+		img = render.Frame(p, f)
+	}
+	big, err := preview.Upscale(img, opts)
+	if err != nil {
+		return "", err
+	}
+	size := big.Bounds().Size()
+	return fmt.Sprintf("%dx%d", size.X, size.Y), png.Encode(w, big)
+}
+
+// encodeAnimation writes a looping GIF of one animation. It returns a short
+// description of the result.
+func encodeAnimation(w io.Writer, p *project.Project, name string, opts preview.Options) (string, error) {
+	animation, err := p.FindAnimation(name)
+	if err != nil {
+		return "", err
+	}
+	var images []*image.NRGBA
+	for _, frameName := range animation.Frames {
+		f, err := p.FindFrame(frameName)
+		if err != nil {
+			return "", err
+		}
+		images = append(images, render.Frame(p, f))
+	}
+	g, err := preview.Animate(images, animation.FPS, opts)
+	if err != nil {
+		return "", err
+	}
+	size := g.Image[0].Bounds().Size()
+	return fmt.Sprintf("%dx%d, %d frames", size.X, size.Y, len(g.Image)), gif.EncodeAll(w, g)
 }
 
 func runShow(args []string, stdout io.Writer) error {
@@ -162,10 +223,31 @@ func runShow(args []string, stdout io.Writer) error {
 		if i > 0 {
 			fmt.Fprintln(stdout)
 		}
-		fmt.Fprintln(stdout, "frame", f.Name)
-		fmt.Fprintln(stdout, strings.Join(f.Rows, "\n"))
+		printFrame(stdout, f)
 	}
 	return nil
+}
+
+// printFrame prints a frame's rows with row and column numbers. Both count from
+// 0, to match error messages. Above the column digits, each multiple of ten is
+// marked: a 1 at column 10, a 2 at column 20, and so on.
+func printFrame(w io.Writer, f project.Frame) {
+	width := len(f.Rows[0])
+	var tens, ones strings.Builder
+	for x := range width {
+		if x%10 == 0 {
+			tens.WriteString(strconv.Itoa(x / 10))
+		} else {
+			tens.WriteByte(' ')
+		}
+		ones.WriteString(strconv.Itoa(x % 10))
+	}
+	fmt.Fprintln(w, "frame", f.Name)
+	fmt.Fprintln(w, "    "+strings.TrimRight(tens.String(), " "))
+	fmt.Fprintln(w, "    "+ones.String())
+	for y, row := range f.Rows {
+		fmt.Fprintf(w, "%2d  %s\n", y, row)
+	}
 }
 
 // parseSize parses "16x16". It only checks the shape of the argument; whether

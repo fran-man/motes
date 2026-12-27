@@ -1,0 +1,26 @@
+{
+  "format": "motes-project",
+  "version": 1,
+  "name": "dot",
+  "kind": "sprite",
+  "frame": { "width": 8, "height": 8 },
+  "legend": { ".": null, "r": "#b13e53" },
+  "frames": [
+    { "name": "idle_0", "rows": [
+      "........",
+      "........",
+      "...rr...",
+      "..rrrr..",
+      "..rrrr..",
+      "...rr...",
+      "........",
+      "........"
+    ] }
+  ],
+  "animations": {
+    "idle": { "frames": ["idle_0"], "fps": 6, "loop": true }
+  },
+  "regions": {
+    "idle_0": { "body": { "x": 2, "y": 2, "w": 4, "h": 4 } }
+  }
+}

@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"fmt"
+	"image/gif"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -67,14 +69,43 @@ func TestNewRenderPreviewShow(t *testing.T) {
 		t.Errorf("preview is %dx%d, want 32x40", w, h)
 	}
 	stdout, _ := motes(t, exitOK, "show", file)
-	if want := "frame frame_0\n" + strings.Repeat("........\n", 10); stdout != want {
-		t.Errorf("show printed:\n%s", stdout)
+	want := "frame frame_0\n    0\n    01234567\n"
+	for y := range 10 {
+		want += fmt.Sprintf(" %d  ........\n", y)
+	}
+	if stdout != want {
+		t.Errorf("show printed:\n%s\nwant:\n%s", stdout, want)
 	}
 
 	// Creating it again must not replace the existing artwork.
 	_, stderr := motes(t, exitError, "new", "sprite", "hero", "8x10", "-o", file)
 	if !strings.Contains(stderr, "already exists") {
 		t.Errorf("unexpected error: %s", stderr)
+	}
+}
+
+func TestPreviewAnimation(t *testing.T) {
+	// preview should create the missing folders.
+	out := filepath.Join(t.TempDir(), "a", "b", "idle.gif")
+	motes(t, exitOK, "preview", golden, "-o", out, "--animation", "idle", "--scale", "2", "--grid")
+	f, err := os.Open(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	g, err := gif.DecodeAll(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Image) != 2 || g.Config.Width != 32 || g.Delay[0] != 25 { // 4 fps
+		t.Errorf("got %d frames, width %d, delay %d; want 2, 32, 25", len(g.Image), g.Config.Width, g.Delay[0])
+	}
+}
+
+func TestShowColumnNumbers(t *testing.T) {
+	stdout, _ := motes(t, exitOK, "show", golden, "--frame", "idle_0")
+	if want := "    0         1\n    0123456789012345\n 0  ......"; !strings.Contains(stdout, want) {
+		t.Errorf("show printed:\n%s", stdout)
 	}
 }
 
@@ -86,6 +117,12 @@ func TestExitCodes(t *testing.T) {
 		args []string
 	}{
 		{"help", exitOK, []string{"help"}},
+		{"format help", exitOK, []string{"help", "format"}},
+		{"unknown help topic", exitUsage, []string{"help", "nope"}},
+		{"missing animation", exitError, []string{"preview", golden, "-o", out + ".gif", "--animation", "nope"}},
+		{"animation to png", exitUsage, []string{"preview", golden, "-o", out + ".png", "--animation", "idle"}},
+		{"gif without animation", exitUsage, []string{"preview", golden, "-o", out + ".gif"}},
+		{"frame and animation", exitUsage, []string{"preview", golden, "-o", out + ".gif", "--frame", "idle_0", "--animation", "idle"}},
 		{"command help", exitOK, []string{"render", "-h"}},
 		{"malformed project", exitError, []string{"render", "../../testdata/malformed.json", "-o", out}},
 		{"missing file", exitError, []string{"show", "nope.json"}},
@@ -102,7 +139,7 @@ func TestExitCodes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { motes(t, tt.code, tt.args...) })
 	}
-	if _, err := os.Stat(out); err == nil {
-		t.Error("a failed command still wrote output")
+	if left, _ := filepath.Glob(out + "*"); len(left) > 0 {
+		t.Errorf("a failed command still wrote output: %v", left)
 	}
 }
