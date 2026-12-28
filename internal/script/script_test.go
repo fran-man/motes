@@ -53,6 +53,9 @@ func TestOps(t *testing.T) {
 		{"copied frame keeps regions", shape + "frame b copy a\ncopy c\nframe d\npaste 0 0", top("kr......", "r.......")},
 		{"copy is independent", "frame b copy a\nset 0 0 k\nframe c copy a", top()},
 		{"outline", "set 1 1 r\noutline k", top(".k......", "krk.....", ".k......")},
+		{"recolour", "set 0 0 k\nset 4 0 k\nset 1 0 r\nrecolour k r", top("rr..r...")},
+		{"recolour a region", "set 0 0 k\nset 4 0 k\nregion c 0 0 2 1\nrecolour k r c", top("r...k...")},
+		{"recolour to and from .", "set 0 0 k\nrecolour . r\nrecolour k .", append([]string{".rrrrrrr"}, slices.Repeat([]string{"rrrrrrrr"}, 7)...)},
 		{"equals as a key", "palette ==#ffffff\nset 0 0 =", top("=.......")},
 	}
 	for _, tt := range tests {
@@ -126,6 +129,9 @@ func TestErrors(t *testing.T) {
 		{"fill 0 -1 k", "line 4: fill: 0,-1 is outside"},
 		{"outline .", `line 4: outline: an outline needs a colour, not "."`},
 		{"outline z", `line 4: outline: colour "z" is not in the legend`},
+		{"recolour k z", `line 4: recolour: colour "z" is not in the legend`},
+		{"recolour z k", `line 4: recolour: colour "z" is not in the legend`},
+		{"recolour k r nope", "line 4: recolour: no region named"},
 		{"region x 0 0 9 9", "line 4: region: a 9x9 rectangle"},
 		{"copy head", `line 4: copy: no region named "head", frame a has none`},
 		{"region h 0 0 1 1\nframe b\ncopy h", "line 6: copy: no region named"},

@@ -61,6 +61,9 @@ Operations (words in capitals are yours to fill in, [ ] marks an optional one):
       Draws a one pixel border around the shape: every transparent pixel that
       touches a coloured one up, down, left or right. Holes get a border inside
       them. Where the shape meets the frame edge there is no room for one.
+  recolour FROM TO [REGION]
+      Changes every pixel of colour FROM to colour TO, in the whole frame or in
+      one region. Either may be ".". The legend is not changed.
   region NAME X Y W H
       Names a rectangle of this frame. It is saved in the project. Reusing a
       name in the same frame replaces it.

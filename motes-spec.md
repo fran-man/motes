@@ -169,8 +169,9 @@ A symmetric sprite is its left half, then `copy x y w h` and `paste x y flip-h`.
 | Op | Arguments | Notes |
 |---|---|---|
 | `outline` | colour | Colours every transparent pixel that touches a coloured one up, down, left or right, in the current frame. The colour cannot be `.`. |
+| `recolour` | from to [region-name] | Changes every pixel of one colour to another, in the current frame or one of its regions. Either colour may be `.`. The legend is unchanged. |
 
-*Not built:* `circle`, `ellipse`, `bezier` (rasterised onto the grid), `recolour` (swap one colour for another across a frame or region), `layer` (section 9).
+*Not built:* `circle`, `ellipse`, `bezier` (rasterised onto the grid), `layer` (section 9).
 
 ---
 
@@ -235,7 +236,7 @@ A `SKILL.md` ships with the tool, and is the first thing an agent reads. It is a
 
 **Phase 2**
 - Shapes: circle, ellipse, bezier, outline (built: outline).
-- Recolour.
+- Recolour (built).
 - Layers: each layer is its own rows grid, composed in order. Layers are an optional list in the project format, so phase 1 projects still load.
 - Palette swap helpers.
 - `verify`, once its rule is settled.

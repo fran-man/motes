@@ -65,6 +65,18 @@ func (g Grid) Rect(r image.Rectangle, c byte, filled bool) {
 	}
 }
 
+// Replace recolours every pixel of one colour inside r with another.
+func (g Grid) Replace(r image.Rectangle, from, to byte) {
+	r = r.Intersect(g.Bounds())
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			if g[y][x] == from {
+				g[y][x] = to
+			}
+		}
+	}
+}
+
 // Line draws from one point to another, including both, using Bresenham's
 // algorithm.
 func (g Grid) Line(from, to image.Point, c byte) {

@@ -69,3 +69,11 @@ func TestOutline(t *testing.T) {
 	g.Outline('.', 'k')
 	check(t, g, "..", "..")
 }
+
+func TestReplace(t *testing.T) {
+	// Only the chosen colour, only inside the rectangle, joined up or not.
+	g := New(4, 2, 'k')
+	g.Set(1, 0, 's')
+	g.Replace(image.Rect(0, 0, 3, 9), 'k', 'r')
+	check(t, g, "rsrk", "rrrk")
+}

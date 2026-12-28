@@ -223,6 +223,25 @@ func opOutline(s *state, args []string) error {
 	return nil
 }
 
+func opRecolour(s *state, args []string) error {
+	from, err := s.colour(args[0])
+	if err != nil {
+		return err
+	}
+	to, err := s.colour(args[1])
+	if err != nil {
+		return err
+	}
+	area := s.current.grid.Bounds()
+	if len(args) == 3 {
+		if area, err = s.region(args[2]); err != nil {
+			return err
+		}
+	}
+	s.current.grid.Replace(area, from, to)
+	return nil
+}
+
 func opRegion(s *state, args []string) error {
 	r, err := s.rect(args[1:])
 	if err != nil {
