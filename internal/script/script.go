@@ -37,6 +37,7 @@ var ops = map[string]op{
 	"frame":     {frameUsage, 1, 3, false, opFrame},
 	"set":       {"set X Y COLOUR", 3, 3, true, opSet},
 	"rect":      {"rect X Y W H COLOUR [fill|outline]", 5, 6, true, opRect},
+	"circle":    {"circle CX CY R COLOUR [fill|outline]", 4, 5, true, opCircle},
 	"line":      {"line X0 Y0 X1 Y1 COLOUR", 5, 5, true, opLine},
 	"fill":      {"fill X Y COLOUR", 3, 3, true, opFill},
 	"outline":   {"outline COLOUR", 1, 1, true, opOutline},

@@ -150,7 +150,7 @@ Coordinates start at 0 in the top-left corner. In `x y w h`, `x` and `y` are the
 Rules:
 
 - A colour is a legend character defined by an earlier `palette`, or `.` for transparent. There are no inline hex colours. `#` cannot be a legend character in a script, because it starts a comment.
-- `set`, `rect`, `line`, `fill`, `region` and `copy x y w h` must stay inside the frame; anything outside is an error.
+- `set`, `rect`, `circle`, `line`, `fill`, `region` and `copy x y w h` must stay inside the frame; anything outside is an error.
 - `paste` and `shift` may go past the frame edge. The part outside is lost.
 - Transparent pixels in the clipboard leave what is underneath them unchanged when pasted.
 - `shift` leaves transparent space where the pixels were. Shifting the whole frame moves all its regions. Shifting one region moves only that region's pixels and rectangle. A region moved partly outside the frame is trimmed to the frame; one moved fully outside is deleted.
@@ -168,10 +168,11 @@ A symmetric sprite is its left half, then `copy x y w h` and `paste x y flip-h`.
 
 | Op | Arguments | Notes |
 |---|---|---|
+| `circle` | cx cy r colour [fill\|outline] | Centred on a pixel, so 2r+1 pixels across. Default is fill. |
 | `outline` | colour | Colours every transparent pixel that touches a coloured one up, down, left or right, in the current frame. The colour cannot be `.`. |
 | `recolour` | from to [region-name] | Changes every pixel of one colour to another, in the current frame or one of its regions. Either colour may be `.`. The legend is unchanged. |
 
-*Not built:* `circle`, `ellipse`, `bezier` (rasterised onto the grid), `layer` (section 9).
+*Not built:* `ellipse`, `bezier` (rasterised onto the grid), `layer` (section 9).
 
 ---
 
@@ -235,7 +236,7 @@ A `SKILL.md` ships with the tool, and is the first thing an agent reads. It is a
 - `SKILL.md`.
 
 **Phase 2**
-- Shapes: circle, ellipse, bezier, outline (built: outline).
+- Shapes: circle, ellipse, bezier, outline (built: circle, outline).
 - Recolour (built).
 - Layers: each layer is its own rows grid, composed in order. Layers are an optional list in the project format, so phase 1 projects still load.
 - Palette swap helpers.

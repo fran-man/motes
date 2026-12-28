@@ -77,6 +77,29 @@ func (g Grid) Replace(r image.Rectangle, from, to byte) {
 	}
 }
 
+// Ellipse draws the largest ellipse that fits in r, either solid or as a one
+// pixel outline. A circle is an ellipse in a square.
+func (g Grid) Ellipse(r image.Rectangle, c byte, filled bool) {
+	w, h := r.Dx(), r.Dy()
+	// A pixel belongs when its centre is inside the ellipse. Measuring from the
+	// middle of r in half pixels keeps this exact, in whole numbers.
+	inside := func(p image.Point) bool {
+		dx, dy := 2*(p.X-r.Min.X)+1-w, 2*(p.Y-r.Min.Y)+1-h
+		return p.In(r) && dx*dx*h*h+dy*dy*w*w <= w*w*h*h
+	}
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			p := image.Pt(x, y)
+			edge := slices.ContainsFunc(neighbours, func(step image.Point) bool {
+				return !inside(p.Add(step))
+			})
+			if inside(p) && (filled || edge) {
+				g.Set(x, y, c)
+			}
+		}
+	}
+}
+
 // Line draws from one point to another, including both, using Bresenham's
 // algorithm.
 func (g Grid) Line(from, to image.Point, c byte) {

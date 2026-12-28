@@ -52,6 +52,9 @@ Operations (words in capitals are yours to fill in, [ ] marks an optional one):
       Sets one pixel.
   rect X Y W H COLOUR [fill|outline]
       Draws a rectangle, filled unless you say outline.
+  circle CX CY R COLOUR [fill|outline]
+      Draws a circle of radius R around the pixel CX,CY, filled unless you say
+      outline. It is 2R+1 pixels across, so R=1 gives a 3x3 square.
   line X0 Y0 X1 Y1 COLOUR
       Draws a line, including both ends.
   fill X Y COLOUR
@@ -84,8 +87,8 @@ Rules:
   A COLOUR is a character from an earlier "palette" line, or "." for
   transparent. There are no inline hex colours.
   Coordinates start at 0,0 in the top left corner. W and H are width and height.
-  "set", "rect", "line", "fill", "region" and "copy X Y W H" must stay inside
-  the frame. "paste" and "shift" may go past the edge; what is outside is lost.
+  "set", "rect", "circle", "line", "fill", "region" and "copy X Y W H" must
+  stay inside the frame. "paste" and "shift" may go past the edge; what is outside is lost.
   A script needs at least one "frame". Frames keep the order they are declared.
   The clipboard lasts for the whole script, across frames.
   The script stops at the first mistake, gives its line number and writes

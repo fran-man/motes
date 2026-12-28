@@ -77,3 +77,13 @@ func TestReplace(t *testing.T) {
 	g.Replace(image.Rect(0, 0, 3, 9), 'k', 'r')
 	check(t, g, "rsrk", "rrrk")
 }
+
+func TestEllipse(t *testing.T) {
+	g := New(5, 5, '.')
+	g.Ellipse(image.Rect(0, 0, 5, 5), 's', true)
+	check(t, g, ".sss.", "sssss", "sssss", "sssss", ".sss.")
+
+	g = New(8, 8, '.')
+	g.Ellipse(image.Rect(0, 0, 8, 8), 'k', false)
+	check(t, g, "..kkkk..", ".k....k.", "k......k", "k......k", "k......k", "k......k", ".k....k.", "..kkkk..")
+}

@@ -56,6 +56,9 @@ func TestOps(t *testing.T) {
 		{"recolour", "set 0 0 k\nset 4 0 k\nset 1 0 r\nrecolour k r", top("rr..r...")},
 		{"recolour a region", "set 0 0 k\nset 4 0 k\nregion c 0 0 2 1\nrecolour k r c", top("r...k...")},
 		{"recolour to and from .", "set 0 0 k\nrecolour . r\nrecolour k .", append([]string{".rrrrrrr"}, slices.Repeat([]string{"rrrrrrrr"}, 7)...)},
+		{"circle", "circle 2 2 2 k", top(".kkk....", "kkkkk...", "kkkkk...", "kkkkk...", ".kkk....")},
+		{"circle outline", "circle 5 2 2 k outline", top("....kkk.", "...k...k", "...k...k", "...k...k", "....kkk.")},
+		{"circle of radius 0", "circle 7 0 0 k", top(".......k")},
 		{"equals as a key", "palette ==#ffffff\nset 0 0 =", top("=.......")},
 	}
 	for _, tt := range tests {
@@ -132,6 +135,12 @@ func TestErrors(t *testing.T) {
 		{"recolour k z", `line 4: recolour: colour "z" is not in the legend`},
 		{"recolour z k", `line 4: recolour: colour "z" is not in the legend`},
 		{"recolour k r nope", "line 4: recolour: no region named"},
+		{"circle 1 4 2 k", "line 4: circle: a circle of radius 2 at 1,4 does not fit in the 8x8 frame"},
+		{"circle 4 6 2 k", "does not fit"},
+		{"circle 4 4 9223372036854775807 k", "does not fit"},
+		{"circle 8 4 1 k", "line 4: circle: 8,4 is outside"},
+		{"circle 4 4 -1 k", "radius is -1, expected 0 or more"},
+		{"circle 4 4 1 k solid", `"solid" should be fill or outline`},
 		{"region x 0 0 9 9", "line 4: region: a 9x9 rectangle"},
 		{"copy head", `line 4: copy: no region named "head", frame a has none`},
 		{"region h 0 0 1 1\nframe b\ncopy h", "line 6: copy: no region named"},

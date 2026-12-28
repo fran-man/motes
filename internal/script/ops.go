@@ -167,17 +167,54 @@ func opRect(s *state, args []string) error {
 	if err != nil {
 		return err
 	}
-	filled := true
-	if len(args) == 6 {
-		switch args[5] {
-		case "fill":
-		case "outline":
-			filled = false
-		default:
-			return fmt.Errorf("%q should be fill or outline", args[5])
-		}
+	filled, err := filledOption(args[5:])
+	if err != nil {
+		return err
 	}
 	s.current.grid.Rect(r, c, filled)
+	return nil
+}
+
+// filledOption reads the optional last argument of a shape, which is solid
+// unless it says "outline".
+func filledOption(args []string) (bool, error) {
+	if len(args) == 0 || args[0] == "fill" {
+		return true, nil
+	}
+	if args[0] == "outline" {
+		return false, nil
+	}
+	return false, fmt.Errorf("%q should be fill or outline", args[0])
+}
+
+func opCircle(s *state, args []string) error {
+	centre, err := s.point(args[0], args[1])
+	if err != nil {
+		return err
+	}
+	n, err := ints(args[2])
+	if err != nil {
+		return err
+	}
+	radius := n[0]
+	if radius < 0 {
+		return fmt.Errorf("radius is %d, expected 0 or more", radius)
+	}
+	// Subtract rather than add, so that a huge radius can't overflow.
+	b := s.current.grid.Bounds()
+	if radius > centre.X || radius > centre.Y || radius >= b.Dx()-centre.X || radius >= b.Dy()-centre.Y {
+		return fmt.Errorf("a circle of radius %d at %d,%d does not fit in the %dx%d frame", radius, centre.X, centre.Y, b.Dx(), b.Dy())
+	}
+	c, err := s.colour(args[3])
+	if err != nil {
+		return err
+	}
+	filled, err := filledOption(args[4:])
+	if err != nil {
+		return err
+	}
+	box := image.Rectangle{Min: centre, Max: centre.Add(image.Pt(1, 1))}.Inset(-radius)
+	s.current.grid.Ellipse(box, c, filled)
 	return nil
 }
 
