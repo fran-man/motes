@@ -87,3 +87,46 @@ func TestEllipse(t *testing.T) {
 	g.Ellipse(image.Rect(0, 0, 8, 8), 'k', false)
 	check(t, g, "..kkkk..", ".k....k.", "k......k", "k......k", "k......k", "k......k", ".k....k.", "..kkkk..")
 }
+
+func TestCurve(t *testing.T) {
+	draw := func(control ...image.Point) Grid {
+		g := New(8, 5, '.')
+		for _, p := range Curve(control) {
+			g.Set(p.X, p.Y, 'k')
+		}
+		return g
+	}
+	// An arch, from either end.
+	arch := []string{"........", "..kkk...", ".k...k..", "k.....k.", "........"}
+	check(t, draw(image.Pt(0, 3), image.Pt(3, -1), image.Pt(6, 3)), arch...)
+	check(t, draw(image.Pt(6, 3), image.Pt(3, -1), image.Pt(0, 3)), arch...)
+}
+
+// Every curve starts and ends on its end points, and each pixel touches the
+// next without the line ever being two thick at a corner.
+func TestCurveJoinsUp(t *testing.T) {
+	curves := [][]image.Point{
+		{{0, 0}, {0, 0}, {0, 0}},
+		{{0, 0}, {7, 0}, {7, 7}},
+		{{0, 15}, {5, -20}, {10, 35}, {15, 0}},
+		{{0, 0}, {63, 63}, {0, 63}, {63, 0}},
+		{{2, 2}, {20, 2}, {2, 2}},
+	}
+	for _, control := range curves {
+		path := Curve(control)
+		if path[0] != control[0] || path[len(path)-1] != control[len(control)-1] {
+			t.Errorf("%v: runs from %v to %v", control, path[0], path[len(path)-1])
+		}
+		for i := 1; i < len(path); i++ {
+			d := path[i].Sub(path[i-1])
+			if max(abs(d.X), abs(d.Y)) != 1 {
+				t.Errorf("%v: gap or repeat between %v and %v", control, path[i-1], path[i])
+			}
+			if i > 1 {
+				if a := path[i].Sub(path[i-2]); abs(a.X) == 1 && abs(a.Y) == 1 {
+					t.Errorf("%v: doubled corner at %v", control, path[i-1])
+				}
+			}
+		}
+	}
+}

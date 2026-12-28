@@ -24,6 +24,7 @@ const (
 	frameUsage     = "frame NAME [copy OTHER]"
 	animationUsage = "animation NAME FRAME ... [fps=N] [loop]"
 	copyUsage      = "copy REGION | copy X Y W H"
+	bezierUsage    = "bezier X0 Y0 CX CY [CX2 CY2] X1 Y1 COLOUR"
 )
 
 func opNew(s *state, args []string) error {
@@ -249,6 +250,45 @@ func opLine(s *state, args []string) error {
 		return err
 	}
 	s.current.grid.Line(from, to, c)
+	return nil
+}
+
+// maxControl is how far from 0,0 a bezier control point may be, either way.
+const maxControl = 4 * project.MaxSize
+
+// opBezier draws a curve. Control points may be outside the frame, since they
+// aren't drawn, but every pixel of the curve must be inside.
+func opBezier(s *state, args []string) error {
+	last := len(args) - 1 // the colour
+	if last%2 != 0 {
+		return errors.New("expected: " + bezierUsage)
+	}
+	n, err := ints(args[:last]...)
+	if err != nil {
+		return err
+	}
+	control := make([]image.Point, last/2)
+	for i := range control {
+		p := image.Pt(n[2*i], n[2*i+1])
+		if p.X < -maxControl || p.X > maxControl || p.Y < -maxControl || p.Y > maxControl {
+			return fmt.Errorf("%d,%d is too far away, a point can be at most %d from 0,0", p.X, p.Y, maxControl)
+		}
+		control[i] = p
+	}
+	c, err := s.colour(args[last])
+	if err != nil {
+		return err
+	}
+	path := raster.Curve(control)
+	b := s.current.grid.Bounds()
+	for _, p := range path {
+		if !p.In(b) {
+			return fmt.Errorf("the curve leaves the %dx%d frame at %d,%d", b.Dx(), b.Dy(), p.X, p.Y)
+		}
+	}
+	for _, p := range path {
+		s.current.grid.Set(p.X, p.Y, c)
+	}
 	return nil
 }
 

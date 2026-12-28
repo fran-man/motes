@@ -5,6 +5,7 @@ package raster
 
 import (
 	"image"
+	"math"
 	"slices"
 )
 
@@ -127,6 +128,67 @@ func (g Grid) Line(from, to image.Point, c byte) {
 
 // neighbours are the steps to the pixels up, down, left and right of one.
 var neighbours = []image.Point{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}}
+
+// Curve returns the pixels of a Bezier curve, in order from the first control
+// point to the last. Three points make a quadratic curve and four a cubic. The
+// pixels join up in a line one pixel wide, with no doubled corners.
+func Curve(control []image.Point) []image.Point {
+	// Sample closely enough that no step skips a pixel.
+	length := 0
+	for i := 1; i < len(control); i++ {
+		length += abs(control[i].X-control[i-1].X) + abs(control[i].Y-control[i-1].Y)
+	}
+	steps := max(1, 4*len(control)*length)
+
+	// Collect each pixel the curve passes through, noting how close to the
+	// pixel's centre it comes.
+	var path []image.Point
+	var miss []float64
+	for i := range steps + 1 {
+		x, y := bezier(control, float64(i)/float64(steps))
+		p := image.Pt(int(math.Floor(x+0.5)), int(math.Floor(y+0.5)))
+		d := math.Hypot(x-float64(p.X), y-float64(p.Y))
+		if last := len(path) - 1; last >= 0 && path[last] == p {
+			miss[last] = min(miss[last], d)
+		} else {
+			path, miss = append(path, p), append(miss, d)
+		}
+	}
+
+	// A pixel whose two neighbours already touch at a corner only thickens the
+	// line. Drop those one at a time, starting with the furthest from the curve,
+	// so the result doesn't depend on which end the curve was drawn from.
+	for {
+		worst := -1
+		for i := 1; i < len(path)-1; i++ {
+			across := path[i+1].Sub(path[i-1])
+			if abs(across.X) == 1 && abs(across.Y) == 1 && (worst < 0 || miss[i] > miss[worst]) {
+				worst = i
+			}
+		}
+		if worst < 0 {
+			return path
+		}
+		path = slices.Delete(path, worst, worst+1)
+		miss = slices.Delete(miss, worst, worst+1)
+	}
+}
+
+// bezier is the point a fraction t along a curve, found by de Casteljau's
+// method: repeatedly move each point towards the next until one is left.
+func bezier(control []image.Point, t float64) (x, y float64) {
+	var xs, ys [4]float64
+	for i, p := range control {
+		xs[i], ys[i] = float64(p.X), float64(p.Y)
+	}
+	for n := len(control) - 1; n > 0; n-- {
+		for i := range n {
+			xs[i] += (xs[i+1] - xs[i]) * t
+			ys[i] += (ys[i+1] - ys[i]) * t
+		}
+	}
+	return xs[0], ys[0]
+}
 
 // Fill flood fills from a point: it recolours that pixel, and every pixel of
 // the same colour joined to it up, down, left or right.

@@ -60,6 +60,10 @@ Operations (words in capitals are yours to fill in, [ ] marks an optional one):
       with W equal to H, for a circle an even number of pixels across.
   line X0 Y0 X1 Y1 COLOUR
       Draws a line, including both ends.
+  %s
+      Draws a curve from X0,Y0 to X1,Y1, one pixel wide. It bends towards the
+      control point CX,CY without reaching it; give a second one for an S shape
+      or a fuller bend. Control points may be outside the frame.
   fill X Y COLOUR
       Flood fills from X,Y through touching pixels (not diagonals) of the same
       colour.
@@ -91,7 +95,8 @@ Rules:
   transparent. There are no inline hex colours.
   Coordinates start at 0,0 in the top left corner. W and H are width and height.
   "set", "rect", "circle", "ellipse", "line", "fill", "region" and
-  "copy X Y W H" must stay inside the frame. "paste" and "shift" may go past the edge; what is outside is lost.
+  "copy X Y W H" must stay inside the frame, as must every pixel of a
+  "bezier". "paste" and "shift" may go past the edge; what is outside is lost.
   A script needs at least one "frame". Frames keep the order they are declared.
   The clipboard lasts for the whole script, across frames.
   The script stops at the first mistake, gives its line number and writes
@@ -104,6 +109,6 @@ Example: regions and an animation.
 
 %s`,
 		project.MinSize, project.MaxSize, project.MaxColours,
-		frameUsage, copyUsage, animationUsage, defaultFPS,
+		frameUsage, bezierUsage, copyUsage, animationUsage, defaultFPS,
 		SymmetricExample, animationExample)
 }

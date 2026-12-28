@@ -63,6 +63,8 @@ func TestOps(t *testing.T) {
 		{"ellipse outline", "ellipse 0 0 6 3 k outline", top(".kkkk...", "k....k..", ".kkkk...")},
 		{"ellipse an even size across", "ellipse 0 0 4 4 k", top(".kk.....", "kkkk....", "kkkk....", ".kk.....")},
 		{"ellipse one pixel wide", "ellipse 0 0 1 3 k", top("k.......", "k.......", "k.......")},
+		{"bezier", "bezier 0 3 3 -1 6 3 k", top("........", "..kkk...", ".k...k..", "k.....k.")},
+		{"cubic bezier", "bezier 0 3 0 0 7 0 7 3 k", top("........", ".kkkkkk.", "k......k", "k......k")},
 		{"equals as a key", "palette ==#ffffff\nset 0 0 =", top("=.......")},
 	}
 	for _, tt := range tests {
@@ -148,6 +150,13 @@ func TestErrors(t *testing.T) {
 		{"ellipse 4 0 5 1 k", "line 4: ellipse: a 5x1 rectangle at 4,0 does not fit"},
 		{"ellipse 0 0 0 1 k", "at least 1"},
 		{"ellipse 0 0 2 2 k solid", `"solid" should be fill or outline`},
+		{"bezier 0 0 1 1 2 2 3 k", "expected: bezier X0 Y0 CX CY [CX2 CY2] X1 Y1 COLOUR"},
+		{"bezier 0 0 1 1 k", "wrong number of arguments"},
+		{"bezier 0 0 a 1 2 2 k", `"a" is not a whole number`},
+		{"bezier 0 0 4 -9 7 0 k", "line 4: bezier: the curve leaves the 8x8 frame at"},
+		{"bezier 0 0 4 4 8 0 k", "the curve leaves the 8x8 frame"},
+		{"bezier 0 0 9223372036854775807 0 7 0 k", "too far away"},
+		{"bezier 0 0 4 4 7 0 z", `colour "z" is not in the legend`},
 		{"region x 0 0 9 9", "line 4: region: a 9x9 rectangle"},
 		{"copy head", `line 4: copy: no region named "head", frame a has none`},
 		{"region h 0 0 1 1\nframe b\ncopy h", "line 6: copy: no region named"},
