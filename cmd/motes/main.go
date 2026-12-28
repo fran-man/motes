@@ -11,6 +11,7 @@ import (
 
 	module "motes"
 	"motes/internal/project"
+	"motes/internal/script"
 )
 
 // Exit codes.
@@ -25,16 +26,17 @@ const (
 type command struct {
 	name  string
 	usage string
+	help  string // the longer text, below the usage line
 	run   func(args []string, stdout io.Writer) error
 }
 
 var commands = []command{
-	{"new", "motes new sprite|tileset NAME WxH -o FILE", runNew},
-	{"build", "motes build SCRIPT -o DIR", runBuild},
-	{"render", "motes render PROJECT -o DIR [--columns 8]", runRender},
-	{"preview", "motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME | --animation NAME]", runPreview},
-	{"tile", "motes tile PROJECT --frame NAME -o FILE [--repeat 3x3] [--scale 8] [--grid]", runTile},
-	{"show", "motes show PROJECT [--frame NAME]", runShow},
+	{"new", "motes new sprite|tileset NAME WxH -o FILE", newHelp, runNew},
+	{"build", "motes build SCRIPT -o DIR", buildHelp, runBuild},
+	{"render", "motes render PROJECT -o DIR [--columns 8]", renderHelp, runRender},
+	{"preview", "motes preview PROJECT -o FILE [--scale 8] [--grid] [--frame NAME | --animation NAME]", previewHelp, runPreview},
+	{"tile", "motes tile PROJECT --frame NAME -o FILE [--repeat 3x3] [--scale 8] [--grid]", tileHelp, runTile},
+	{"show", "motes show PROJECT [--frame NAME]", showHelp, runShow},
 }
 
 // usageError marks a mistake in the command line itself (exit code 2).
@@ -73,7 +75,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		case err == nil:
 			return exitOK
 		case errors.Is(err, flag.ErrHelp):
-			fmt.Fprintln(stdout, "usage:", cmd.usage)
+			printCommandHelp(stdout, cmd)
 			return exitOK
 		case errors.As(err, &usageErr):
 			fmt.Fprintf(stderr, "motes %s: %v\nusage: %s\n", cmd.name, err, cmd.usage)
@@ -88,20 +90,44 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return exitUsage
 }
 
-// runHelp prints the command list, or a longer page when given a topic.
+// runHelp prints the command list, or a longer page when given a topic: a
+// format or a command name.
 func runHelp(args []string, stdout, stderr io.Writer) int {
-	switch {
-	case len(args) == 0:
+	if len(args) == 0 || (len(args) == 1 && (args[0] == "-h" || args[0] == "--help")) {
 		printUsage(stdout)
 		return exitOK
-	case len(args) == 1 && args[0] == "format":
-		fmt.Fprint(stdout, project.FormatHelp())
-		return exitOK
-	default:
-		fmt.Fprintf(stderr, "motes help: unknown topic %q\n", strings.Join(args, " "))
-		printUsage(stderr)
-		return exitUsage
 	}
+	if len(args) == 1 {
+		switch args[0] {
+		case "format":
+			fmt.Fprint(stdout, project.FormatHelp())
+			return exitOK
+		case "script":
+			fmt.Fprint(stdout, script.Help())
+			return exitOK
+		}
+		for _, cmd := range commands {
+			if cmd.name == args[0] {
+				printCommandHelp(stdout, cmd)
+				return exitOK
+			}
+		}
+	}
+	fmt.Fprintf(stderr, "motes help: unknown topic %q (topics: %s)\n", strings.Join(args, " "), strings.Join(topics(), ", "))
+	return exitUsage
+}
+
+// topics lists what "motes help" accepts.
+func topics() []string {
+	names := []string{"format", "script"}
+	for _, cmd := range commands {
+		names = append(names, cmd.name)
+	}
+	return names
+}
+
+func printCommandHelp(w io.Writer, cmd command) {
+	fmt.Fprintf(w, "usage: %s\n\n%s", cmd.usage, cmd.help)
 }
 
 func printUsage(w io.Writer) {
@@ -109,9 +135,10 @@ func printUsage(w io.Writer) {
 	for _, cmd := range commands {
 		fmt.Fprintln(w, "  "+cmd.usage)
 	}
-	fmt.Fprintln(w, "  motes help format")
+	fmt.Fprintln(w, "  motes help [TOPIC]")
 	fmt.Fprintln(w, "  motes --version")
-	fmt.Fprintln(w, "\nNew to motes? \"motes help format\" explains the project file.")
+	fmt.Fprintln(w, "\nHelp topics: "+strings.Join(topics(), ", ")+".")
+	fmt.Fprintln(w, `New to motes? "motes help script" explains how to draw with a script.`)
 }
 
 // parseArgs parses flags and returns the positional arguments, of which there

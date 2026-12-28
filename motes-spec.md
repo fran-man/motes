@@ -95,7 +95,7 @@ Rules:
 - `rows` has exactly `frame.height` entries, each exactly `frame.width` characters. Anything else is an error.
 - `.` means transparent and its legend value is `null`. A pixel is either fully transparent or one solid colour. There is no partial transparency.
 - Every other character must appear in `legend` with a hex colour. Colours are free; nothing is restricted to a fixed palette.
-- The legend has at most 90 entries in phase 1. Legend characters are `a-z`, `A-Z`, `0-9`, plus the symbols listed in section 11. Going over the cap is a clear error.
+- The legend has at most 90 entries in phase 1. Legend characters are `a-z`, `A-Z`, `0-9`, plus any printable ASCII symbol except a space, `"` and `\`. Going over the cap is a clear error.
 - `name` is used for output filenames. It may use only letters, digits, `_` and `-`, and cannot be empty.
 - Frame names are unique within the project.
 - `animations` lists frames in playing order. This repeats information from the script on purpose, so an agent reading only the file can see the order.
@@ -161,7 +161,7 @@ Regions are referred to by name after they are defined, so the agent does not ju
 
 **Regions are saved.** Every `region` is written to the project's `regions` for the frame it was defined in, even if it is only a helper used for copying or shifting. To select an area without saving a region, use `copy x y w h`.
 
-A symmetric sprite is its left half, then `copy x y w h` and `paste x y flip-h`. A worked example is in `internal/script/symmetric_example.motes`; `motes help script` (not built) should include it.
+A symmetric sprite is its left half, then `copy x y w h` and `paste x y flip-h`. A worked example is in `internal/script/symmetric_example.motes`; `motes help script` includes it.
 
 ### Phase 2 operations
 
@@ -184,8 +184,8 @@ One binary, `motes`. Every command is non-interactive, prints plain text and use
 | `motes verify PROJECT --frame NAME` | *Not built.* Planned seam check. See the note below. |
 | `motes --version` | Prints the binary's version, such as `motes 0.1.0`, from the `VERSION` file at build time. |
 | `motes help format` | Explains the project file: a complete example, the rules and the limits. |
-| `motes help script` | *Not built.* Explains the script format: every operation with its arguments, a short example and the rules. It must be in the binary, not only in `SKILL.md`, since an agent may have only `motes help`. |
-| `motes help TOPIC` / `motes COMMAND -h` | *Not built.* `TOPIC` is `format`, `script` or a command name such as `build`. `-h` on any command prints the same text. An unknown topic lists the valid ones. |
+| `motes help script` | Explains the script format: every operation with its arguments, a short example and the rules. It must be in the binary, not only in `SKILL.md`, since an agent may have only `motes help`. |
+| `motes help TOPIC` / `motes COMMAND -h` | `TOPIC` is `format`, `script` or a command name such as `build`. `-h` on any command prints the same text. An unknown topic lists the valid ones. |
 
 **`verify` rule (under review):** the planned check compares the left and right columns, and the top and bottom rows, for equality. That is probably wrong: edges that meet when a tile repeats should continue a pattern, not match. Rethink it after using `tile` on real examples.
 
@@ -213,7 +213,7 @@ There is no metadata file for now. The target is Godot, which manages animations
 
 ## 8. Agent documentation
 
-A `SKILL.md` ships with the tool. It covers the commands, the script operations, the project format and the preview loop, and it is the first thing an agent reads. The binary's own help (section 6) must cover the same script and format details, so the tool can be used from `motes help` alone.
+A `SKILL.md` ships with the tool, and is the first thing an agent reads. It is a short outline: what the tool is for, the preview loop, a few things worth knowing, and a request to report possible improvements. For the details it sends the agent to the binary's own help (section 6), which must cover the script format, the project format and every command, so the tool can be used from `motes help` alone.
 
 ---
 
@@ -260,8 +260,7 @@ A `SKILL.md` ships with the tool. It covers the commands, the script operations,
 
 ## 11. Open questions
 
-1. **Legend symbols.** Which symbol characters are allowed in legend keys, beyond `a-z`, `A-Z` and `0-9`? The list must be exact, because an agent cannot guess it.
-2. **Build columns.** Does `build` take `--columns`, or always use the default of 8?
-3. **Padding.** Is sheet padding an option? If so, what is its flag?
-4. **Animation metadata.** Are `fps` and `loop` enough, or do we need per-frame durations and named events?
-5. **Project versioning.** Bump `version` when the format changes, and write a migration on load?
+1. **Build columns.** Does `build` take `--columns`, or always use the default of 8?
+2. **Padding.** Is sheet padding an option? If so, what is its flag?
+3. **Animation metadata.** Are `fps` and `loop` enough, or do we need per-frame durations and named events?
+4. **Project versioning.** Bump `version` when the format changes, and write a migration on load?
