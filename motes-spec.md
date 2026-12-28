@@ -241,7 +241,6 @@ A `SKILL.md` ships with the tool, and is the first thing an agent reads. It is a
 - Shapes: circle, ellipse, bezier, outline (built).
 - Recolour (built).
 - Layers: each layer is its own rows grid, composed in order. Layers are an optional list in the project format, so phase 1 projects still load.
-- Palette swap helpers.
 - `verify`, once its rule is settled.
 
 **Phase 3**
