@@ -59,6 +59,10 @@ func TestOps(t *testing.T) {
 		{"circle", "circle 2 2 2 k", top(".kkk....", "kkkkk...", "kkkkk...", "kkkkk...", ".kkk....")},
 		{"circle outline", "circle 5 2 2 k outline", top("....kkk.", "...k...k", "...k...k", "...k...k", "....kkk.")},
 		{"circle of radius 0", "circle 7 0 0 k", top(".......k")},
+		{"ellipse", "ellipse 1 1 6 3 k", top("........", "..kkkk..", ".kkkkkk.", "..kkkk..")},
+		{"ellipse outline", "ellipse 0 0 6 3 k outline", top(".kkkk...", "k....k..", ".kkkk...")},
+		{"ellipse an even size across", "ellipse 0 0 4 4 k", top(".kk.....", "kkkk....", "kkkk....", ".kk.....")},
+		{"ellipse one pixel wide", "ellipse 0 0 1 3 k", top("k.......", "k.......", "k.......")},
 		{"equals as a key", "palette ==#ffffff\nset 0 0 =", top("=.......")},
 	}
 	for _, tt := range tests {
@@ -141,6 +145,9 @@ func TestErrors(t *testing.T) {
 		{"circle 8 4 1 k", "line 4: circle: 8,4 is outside"},
 		{"circle 4 4 -1 k", "radius is -1, expected 0 or more"},
 		{"circle 4 4 1 k solid", `"solid" should be fill or outline`},
+		{"ellipse 4 0 5 1 k", "line 4: ellipse: a 5x1 rectangle at 4,0 does not fit"},
+		{"ellipse 0 0 0 1 k", "at least 1"},
+		{"ellipse 0 0 2 2 k solid", `"solid" should be fill or outline`},
 		{"region x 0 0 9 9", "line 4: region: a 9x9 rectangle"},
 		{"copy head", `line 4: copy: no region named "head", frame a has none`},
 		{"region h 0 0 1 1\nframe b\ncopy h", "line 6: copy: no region named"},

@@ -218,6 +218,23 @@ func opCircle(s *state, args []string) error {
 	return nil
 }
 
+func opEllipse(s *state, args []string) error {
+	r, err := s.rect(args[:4])
+	if err != nil {
+		return err
+	}
+	c, err := s.colour(args[4])
+	if err != nil {
+		return err
+	}
+	filled, err := filledOption(args[5:])
+	if err != nil {
+		return err
+	}
+	s.current.grid.Ellipse(r, c, filled)
+	return nil
+}
+
 func opLine(s *state, args []string) error {
 	from, err := s.point(args[0], args[1])
 	if err != nil {
