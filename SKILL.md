@@ -1,5 +1,5 @@
 ---
-name: motes
+name: motes-pixel-art
 description: Make pixel art sprites, animation frames, tilesets and sprite sheets for 2D games with the motes command line tool. Use when asked to draw or edit pixel art, a sprite, a tile or a sprite sheet.
 ---
 
