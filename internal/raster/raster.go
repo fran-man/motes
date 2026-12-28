@@ -90,6 +90,9 @@ func (g Grid) Line(from, to image.Point, c byte) {
 	}
 }
 
+// neighbours are the steps to the pixels up, down, left and right of one.
+var neighbours = []image.Point{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}}
+
 // Fill flood fills from a point: it recolours that pixel, and every pixel of
 // the same colour joined to it up, down, left or right.
 func (g Grid) Fill(x, y int, c byte) {
@@ -103,11 +106,32 @@ func (g Grid) Fill(x, y int, c byte) {
 	for len(stack) > 0 {
 		p := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
-		for _, step := range []image.Point{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}} {
+		for _, step := range neighbours {
 			n := p.Add(step)
 			if n.In(g.Bounds()) && g[n.Y][n.X] == old {
 				g[n.Y][n.X] = c
 				stack = append(stack, n)
+			}
+		}
+	}
+}
+
+// Outline colours every blank pixel that touches a drawn one up, down, left or
+// right. Drawn pixels are left as they are.
+func (g Grid) Outline(blank, c byte) {
+	// Look at the grid as it was, so the outline doesn't grow from itself.
+	before := g.Clone()
+	bounds := g.Bounds()
+	for y, row := range before {
+		for x, pixel := range row {
+			if pixel == blank {
+				continue
+			}
+			for _, step := range neighbours {
+				n := image.Pt(x, y).Add(step)
+				if n.In(bounds) && before[n.Y][n.X] == blank {
+					g[n.Y][n.X] = c
+				}
 			}
 		}
 	}

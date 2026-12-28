@@ -57,6 +57,10 @@ Operations (words in capitals are yours to fill in, [ ] marks an optional one):
   fill X Y COLOUR
       Flood fills from X,Y through touching pixels (not diagonals) of the same
       colour.
+  outline COLOUR
+      Draws a one pixel border around the shape: every transparent pixel that
+      touches a coloured one up, down, left or right. Holes get a border inside
+      them. Where the shape meets the frame edge there is no room for one.
   region NAME X Y W H
       Names a rectangle of this frame. It is saved in the project. Reusing a
       name in the same frame replaces it.

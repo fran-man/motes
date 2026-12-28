@@ -211,6 +211,18 @@ func opFill(s *state, args []string) error {
 	return nil
 }
 
+func opOutline(s *state, args []string) error {
+	c, err := s.colour(args[0])
+	if err != nil {
+		return err
+	}
+	if c == transparent {
+		return errors.New(`an outline needs a colour, not "."`)
+	}
+	s.current.grid.Outline(transparent, c)
+	return nil
+}
+
 func opRegion(s *state, args []string) error {
 	r, err := s.rect(args[1:])
 	if err != nil {

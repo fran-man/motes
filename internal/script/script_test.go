@@ -52,6 +52,7 @@ func TestOps(t *testing.T) {
 		{"region moves with shift", shape + "shift 2 0 c\ncopy c\nframe b\npaste 0 0", top("kr......", "r.......")},
 		{"copied frame keeps regions", shape + "frame b copy a\ncopy c\nframe d\npaste 0 0", top("kr......", "r.......")},
 		{"copy is independent", "frame b copy a\nset 0 0 k\nframe c copy a", top()},
+		{"outline", "set 1 1 r\noutline k", top(".k......", "krk.....", ".k......")},
 		{"equals as a key", "palette ==#ffffff\nset 0 0 =", top("=.......")},
 	}
 	for _, tt := range tests {
@@ -123,6 +124,8 @@ func TestErrors(t *testing.T) {
 		{"rect 0 0 1 1 k solid", `"solid" should be fill or outline`},
 		{"line 0 0 0 8 k", "line 4: line: 0,8 is outside"},
 		{"fill 0 -1 k", "line 4: fill: 0,-1 is outside"},
+		{"outline .", `line 4: outline: an outline needs a colour, not "."`},
+		{"outline z", `line 4: outline: colour "z" is not in the legend`},
 		{"region x 0 0 9 9", "line 4: region: a 9x9 rectangle"},
 		{"copy head", `line 4: copy: no region named "head", frame a has none`},
 		{"region h 0 0 1 1\nframe b\ncopy h", "line 6: copy: no region named"},

@@ -51,3 +51,21 @@ func TestFill(t *testing.T) {
 	g.Fill(9, 9, 'r') // off the grid
 	check(t, g, "ggk", "gk.", "k..")
 }
+
+func TestOutline(t *testing.T) {
+	// No corners, one pixel wide, and it stops at the edge.
+	g := New(5, 4, '.')
+	g.Rect(image.Rect(0, 1, 2, 3), 's', true)
+	g.Outline('.', 'k')
+	check(t, g, "kk...", "ssk..", "ssk..", "kk...")
+
+	// A hole is outlined from the inside, and an empty grid stays empty.
+	g = New(5, 5, '.')
+	g.Rect(image.Rect(1, 1, 4, 4), 's', false)
+	g.Outline('.', 'k')
+	check(t, g, ".kkk.", "ksssk", "ksksk", "ksssk", ".kkk.")
+
+	g = New(2, 2, '.')
+	g.Outline('.', 'k')
+	check(t, g, "..", "..")
+}
