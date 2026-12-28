@@ -139,7 +139,7 @@ animation idle idle_0 idle_1 fps=6 loop
 | `line` | x0 y0 x1 y1 colour | Bresenham line, including both ends. |
 | `fill` | x y colour | Flood fill, 4-connected, stops at a different colour. |
 | `region` | name x y w h | Names a rectangle in the current frame. Reusing a name in the same frame replaces it. |
-| `copy` | region-name | Copies a region of the current frame to the clipboard. |
+| `copy` | region-name, or x y w h | Copies a region, or a raw rectangle, of the current frame to the clipboard. A raw rectangle saves no region. |
 | `paste` | x y [flip-h\|flip-v] | Pastes the clipboard with its top-left corner at x, y. |
 | `shift` | dx dy [region-name] | Moves the whole frame, or only the named region. |
 | `animation` | name frame ... [fps=N] [loop] | Frames in playing order; they must already exist. `fps` defaults to 8. Without `loop`, the animation does not loop. |
@@ -149,7 +149,7 @@ Coordinates start at 0 in the top-left corner. In `x y w h`, `x` and `y` are the
 Rules:
 
 - A colour is a legend character defined by an earlier `palette`, or `.` for transparent. There are no inline hex colours. `#` cannot be a legend character in a script, because it starts a comment.
-- `set`, `rect`, `line`, `fill` and `region` must stay inside the frame; anything outside is an error.
+- `set`, `rect`, `line`, `fill`, `region` and `copy x y w h` must stay inside the frame; anything outside is an error.
 - `paste` and `shift` may go past the frame edge. The part outside is lost.
 - Transparent pixels in the clipboard leave what is underneath them unchanged when pasted.
 - `shift` leaves transparent space where the pixels were. Shifting the whole frame moves all its regions. Shifting one region moves only that region's pixels and rectangle. A region moved partly outside the frame is trimmed to the frame; one moved fully outside is deleted.
@@ -159,11 +159,9 @@ Rules:
 
 Regions are referred to by name after they are defined, so the agent does not juggle raw coordinates.
 
-**Regions are saved.** Every `region` is written to the project's `regions` for the frame it was defined in, even if it is only a helper used for copying or shifting. To select an area without saving a region, see the proposal below.
+**Regions are saved.** Every `region` is written to the project's `regions` for the frame it was defined in, even if it is only a helper used for copying or shifting. To select an area without saving a region, use `copy x y w h`.
 
-**Proposed, not built yet:**
-- `copy x y w h` takes a raw rectangle, so a temporary selection saves nothing. A symmetric sprite would then be `copy x y w h` followed by `paste x y flip-h`.
-- A worked example of a symmetric sprite in `motes help script`.
+A symmetric sprite is its left half, then `copy x y w h` and `paste x y flip-h`. A worked example is in `internal/script/symmetric_example.motes`; `motes help script` (not built) should include it.
 
 ### Phase 2 operations
 

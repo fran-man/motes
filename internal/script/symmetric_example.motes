@@ -1,0 +1,23 @@
+# A symmetric sprite: draw the left half, then mirror it onto the right.
+new sprite mushroom 16x16
+palette k=#1a1c2c r=#b13e53 w=#f4f4f4 s=#f4b183
+
+frame idle_0
+# Cap
+line 5 2 7 2 k
+line 3 3 4 3 k
+line 5 3 7 3 r
+set 2 4 k
+line 3 4 7 4 r
+line 1 5 1 8 k
+rect 2 5 6 4 r
+rect 3 5 2 2 w                   # spot
+line 2 9 7 9 k
+# Stem
+rect 5 10 3 4 s
+line 4 10 4 13 k
+set 6 11 k                       # eye
+line 5 14 7 14 k
+
+copy 0 0 8 16                    # the left half; no region is saved
+paste 8 0 flip-h                 # mirrored onto the right half

@@ -23,6 +23,7 @@ const (
 	// These usages are constants because their ops quote them too.
 	frameUsage     = "frame NAME [copy OTHER]"
 	animationUsage = "animation NAME FRAME ... [fps=N] [loop]"
+	copyUsage      = "copy REGION | copy X Y W H"
 )
 
 func opNew(s *state, args []string) error {
@@ -263,8 +264,18 @@ func stamp(g, src raster.Grid, at image.Point) {
 	}
 }
 
+// opCopy takes a saved region by name, or a raw rectangle that saves nothing.
 func opCopy(s *state, args []string) error {
-	r, err := s.region(args[0])
+	var r image.Rectangle
+	var err error
+	switch len(args) {
+	case 1:
+		r, err = s.region(args[0])
+	case 4:
+		r, err = s.rect(args)
+	default:
+		return errors.New("expected: " + copyUsage)
+	}
 	if err != nil {
 		return err
 	}

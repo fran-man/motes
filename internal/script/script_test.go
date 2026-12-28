@@ -43,6 +43,7 @@ func TestOps(t *testing.T) {
 		{"paste flip-v", shape + "copy c\nframe b\npaste 3 0 flip-v", top("...r....", "...kr...")},
 		{"paste keeps what is under transparency", shape + "copy c\nframe b\nrect 0 0 8 8 k\npaste 0 0",
 			append([]string{"krkkkkkk", "rkkkkkkk"}, slices.Repeat([]string{"kkkkkkkk"}, 6)...)},
+		{"copy a rectangle", shape + "copy 0 0 2 2\nframe b\npaste 3 0", top("...kr...", "...r....")},
 		{"paste off the edge", shape + "copy c\nframe b\npaste -1 0\npaste 7 7", append(top("r.......")[:7], ".......k")},
 		{"shift all", shape + "shift 2 1", top("........", "..kr....", "..r.....")},
 		{"shift off the frame", shape + "shift -1 0", top("r.......")},
@@ -80,6 +81,33 @@ func TestProject(t *testing.T) {
 	}
 }
 
+func TestCopyRectangleSavesNoRegion(t *testing.T) {
+	p, err := Run([]byte(header + "copy 0 0 2 2\npaste 4 4"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Regions) != 0 {
+		t.Errorf("regions are %+v, want none", p.Regions)
+	}
+}
+
+func TestSymmetricExample(t *testing.T) {
+	p, err := Run([]byte(SymmetricExample))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for y, row := range p.Frames[0].Rows {
+		mirrored := []byte(row)
+		slices.Reverse(mirrored)
+		if row != string(mirrored) {
+			t.Errorf("row %d is not symmetric: %q", y, row)
+		}
+	}
+	if len(p.Regions) != 0 {
+		t.Errorf("regions are %+v, want none", p.Regions)
+	}
+}
+
 func TestErrors(t *testing.T) {
 	// The first line after the header is line 4.
 	tests := []struct{ body, want string }{
@@ -98,6 +126,10 @@ func TestErrors(t *testing.T) {
 		{"region x 0 0 9 9", "line 4: region: a 9x9 rectangle"},
 		{"copy head", `line 4: copy: no region named "head", frame a has none`},
 		{"region h 0 0 1 1\nframe b\ncopy h", "line 6: copy: no region named"},
+		{"copy 0 0", "line 4: copy: expected: copy REGION | copy X Y W H"},
+		{"copy 0 0 8", "expected: copy REGION | copy X Y W H"},
+		{"copy 4 0 5 1", "line 4: copy: a 5x1 rectangle at 4,0 does not fit"},
+		{"copy", "wrong number of arguments, expected: copy REGION | copy X Y W H"},
 		{"shift 0 1 nope", "line 4: shift: no region named"},
 		{"paste 0 0", "line 4: paste: nothing has been copied yet"},
 		{"region h 0 0 1 1\ncopy h\npaste 0 0 flip", `"flip" should be flip-h or flip-v`},

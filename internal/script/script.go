@@ -40,7 +40,7 @@ var ops = map[string]op{
 	"line":      {"line X0 Y0 X1 Y1 COLOUR", 5, 5, true, opLine},
 	"fill":      {"fill X Y COLOUR", 3, 3, true, opFill},
 	"region":    {"region NAME X Y W H", 5, 5, true, opRegion},
-	"copy":      {"copy REGION", 1, 1, true, opCopy},
+	"copy":      {copyUsage, 1, 4, true, opCopy},
 	"paste":     {"paste X Y [flip-h|flip-v]", 2, 3, true, opPaste},
 	"shift":     {"shift DX DY [REGION]", 2, 3, true, opShift},
 	"animation": {animationUsage, 2, -1, false, opAnimation},
