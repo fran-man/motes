@@ -92,6 +92,7 @@ Plain JSON. Pixels are stored as rows of text, one character per pixel. An agent
 Rules:
 
 - `format` is always `"motes-project"`. `version` is the format version (currently `1`), not the tool's version.
+- A project with any other `version` is rejected; there are no migrations. The script is the source of truth, so the error says to rebuild from your script if possible.
 - `rows` has exactly `frame.height` entries, each exactly `frame.width` characters. Anything else is an error.
 - `.` means transparent and its legend value is `null`. A pixel is either fully transparent or one solid colour. There is no partial transparency.
 - Every other character must appear in `legend` with a hex colour. Colours are free; nothing is restricted to a fixed palette.
@@ -205,7 +206,7 @@ For a project with no script, edit its JSON rows directly, then use `render`, `s
 `build` and `render` write to an output directory, naming files after the project's `name`. Neither makes an enlarged picture; use `motes preview` for that.
 
 - `<name>.json`: written by `build` only. It overwrites any existing file, so hand edits to a script-built project are lost on the next build.
-- `<name>.png`: the sheet. Frames are packed into a grid with no padding, in project order, left to right and top to bottom. Each cell is exactly one frame's size. The column count is set by `--columns` (default 8) on `render`.
+- `<name>.png`: the sheet. Frames are packed into a grid with no padding, in project order, left to right and top to bottom. Each cell is exactly one frame's size. The column count is set by `--columns` (default 8) on `render`. `build` has no `--columns` and always uses 8.
 
 There is no metadata file for now. The target is Godot, which manages animations itself.
 
@@ -260,7 +261,5 @@ A `SKILL.md` ships with the tool, and is the first thing an agent reads. It is a
 
 ## 11. Open questions
 
-1. **Build columns.** Does `build` take `--columns`, or always use the default of 8?
-2. **Padding.** Is sheet padding an option? If so, what is its flag?
-3. **Animation metadata.** Are `fps` and `loop` enough, or do we need per-frame durations and named events?
-4. **Project versioning.** Bump `version` when the format changes, and write a migration on load?
+1. **Padding.** Is sheet padding an option? If so, what is its flag?
+2. **Animation metadata.** Are `fps` and `loop` enough, or do we need per-frame durations and named events?

@@ -108,7 +108,7 @@ func TestParseErrors(t *testing.T) {
 		{"syntax error", "{\n" + header + ",\n\"name\": oops}", "invalid JSON at line 3"},
 		{"truncated", "{" + header, "invalid JSON"},
 		{"wrong format", `{"format": "other"}`, `format is "other"`},
-		{"newer version", `{"format": "motes-project", "version": 2, "layers": []}`, "version is 2"},
+		{"newer version", `{"format": "motes-project", "version": 2, "layers": []}`, "version is 2, but this motes only supports version 1; rebuild from your script if possible"},
 		{"unknown field", fmt.Sprintf(`{%s, "animation": {}}`, header), `unknown field "animation"`},
 	}
 	for _, tt := range tests {

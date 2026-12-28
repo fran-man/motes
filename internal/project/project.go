@@ -128,7 +128,7 @@ func Parse(data []byte) (*Project, error) {
 		return nil, fmt.Errorf("format is %q, expected %q", header.Format, Format)
 	}
 	if header.Version != Version {
-		return nil, fmt.Errorf("version is %d, but this motes only supports version %d", header.Version, Version)
+		return nil, fmt.Errorf("version is %d, but this motes only supports version %d; rebuild from your script if possible", header.Version, Version)
 	}
 
 	// Second pass: the whole file. Unknown fields are errors, because a typo
