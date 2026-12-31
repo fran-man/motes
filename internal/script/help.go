@@ -80,9 +80,10 @@ Operations (words in capitals are yours to fill in, [ ] marks an optional one):
   %s
       Copies a saved region, or any rectangle, of this frame to the clipboard.
       The second form saves no region.
-  paste X Y [flip-h|flip-v]
+  paste X Y [flip-h|flip-v|rotate-90]
       Pastes the clipboard with its top left corner at X,Y. Transparent pixels
-      leave what is underneath.
+      leave what is underneath. "rotate-90" turns it clockwise first, so a W by
+      H clipboard covers H by W pixels.
   shift DX DY [REGION]
       Moves the whole frame, or only one region, leaving transparency behind.
       Regions that are moved keep up with their pixels.

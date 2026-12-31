@@ -389,6 +389,19 @@ func stamp(g, src raster.Grid, at image.Point) {
 	}
 }
 
+// rotate returns g turned 90 degrees clockwise, so its width and height swap.
+// g must not be empty.
+func rotate(g raster.Grid) raster.Grid {
+	out := make(raster.Grid, len(g[0]))
+	for y := range out {
+		out[y] = make([]byte, len(g))
+		for x := range out[y] {
+			out[y][x] = g[len(g)-1-x][y]
+		}
+	}
+	return out
+}
+
 // opCopy takes a saved region by name, or a raw rectangle that saves nothing.
 func opCopy(s *state, args []string) error {
 	var r image.Rectangle
@@ -428,7 +441,7 @@ func opPaste(s *state, args []string) error {
 	if s.clipboard == nil {
 		return errors.New("nothing has been copied yet")
 	}
-	// Flip a copy, so the clipboard can be pasted again as it was.
+	// Transform a copy, so the clipboard can be pasted again as it was.
 	src := s.clipboard.Clone()
 	if len(args) == 3 {
 		switch args[2] {
@@ -438,8 +451,10 @@ func opPaste(s *state, args []string) error {
 			}
 		case "flip-v":
 			slices.Reverse(src)
+		case "rotate-90":
+			src = rotate(src)
 		default:
-			return fmt.Errorf("%q should be flip-h or flip-v", args[2])
+			return fmt.Errorf("%q should be flip-h, flip-v or rotate-90", args[2])
 		}
 	}
 	stamp(s.current.grid, src, at)

@@ -141,7 +141,7 @@ animation idle idle_0 idle_1 fps=6 loop
 | `fill` | x y colour | Flood fill, 4-connected, stops at a different colour. |
 | `region` | name x y w h | Names a rectangle in the current frame. Reusing a name in the same frame replaces it. |
 | `copy` | region-name, or x y w h | Copies a region, or a raw rectangle, of the current frame to the clipboard. A raw rectangle saves no region. |
-| `paste` | x y [flip-h\|flip-v] | Pastes the clipboard with its top-left corner at x, y. |
+| `paste` | x y [flip-h\|flip-v\|rotate-90] | Pastes the clipboard with its top-left corner at x, y. `rotate-90` turns it clockwise first, so its width and height swap. |
 | `shift` | dx dy [region-name] | Moves the whole frame, or only the named region. |
 | `animation` | name frame ... [fps=N] [loop] | Frames in playing order; they must already exist. `fps` defaults to 8. Without `loop`, the animation does not loop. |
 

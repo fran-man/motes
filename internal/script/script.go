@@ -46,7 +46,7 @@ var ops = map[string]op{
 	"recolour":  {"recolour FROM TO [REGION]", 2, 3, true, opRecolour},
 	"region":    {"region NAME X Y W H", 5, 5, true, opRegion},
 	"copy":      {copyUsage, 1, 4, true, opCopy},
-	"paste":     {"paste X Y [flip-h|flip-v]", 2, 3, true, opPaste},
+	"paste":     {"paste X Y [flip-h|flip-v|rotate-90]", 2, 3, true, opPaste},
 	"shift":     {"shift DX DY [REGION]", 2, 3, true, opShift},
 	"animation": {animationUsage, 2, -1, false, opAnimation},
 }

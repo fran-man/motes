@@ -39,6 +39,8 @@ and `motes tile` checks that a tile's edges join.
 - Without one, make a project with `motes new` and edit its JSON rows.
 - For a symmetric sprite, draw one half, then `copy` it and `paste` it with
   `flip-h`.
+- To stand a horizontal part on its side, `copy` it and `paste` it with
+  `rotate-90`, which turns it clockwise.
 
 ## Report improvements
 
