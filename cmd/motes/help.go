@@ -7,7 +7,7 @@ const newHelp = `Creates a project file with one blank frame, "frame_0". Use it 
 editing the JSON rows; "motes help format" explains them.
 
   NAME    letters, digits, "_" and "-"; names the output files
-  WxH     frame size, such as 16x16; each side is 8 to 64
+  WxH     frame size, such as 16x16; each side is 8 to 128
   -o      project file to create; its folder must exist
 
 It never overwrites an existing file.

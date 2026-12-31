@@ -81,6 +81,7 @@ func TestValidate(t *testing.T) {
 		{"name with a non-ASCII letter", func(p *Project) { p.Name = "h\u00e9ro" }, "can only use letters"},
 		{"unknown kind", func(p *Project) { p.Kind = "sheet" }, `kind is "sheet"`},
 		{"too small", func(p *Project) { p.Frame.Width = 4 }, "frame size is 4x8"},
+		{"too large", func(p *Project) { p.Frame.Height = 129 }, "frame size is 8x129"},
 		{"dot with colour", func(p *Project) { p.Legend["."] = &red }, `legend "." must be null`},
 		{"null colour", func(p *Project) { p.Legend["r"] = nil }, `legend "r" is null`},
 		{"bad colour", func(p *Project) { p.Legend["r"] = &bad }, `colour "red" is not in the form #rrggbb`},
@@ -99,6 +100,16 @@ func TestValidate(t *testing.T) {
 			tt.edit(p)
 			checkError(t, p.Validate(), tt.want)
 		})
+	}
+}
+
+func TestLargestSizeIsValid(t *testing.T) {
+	p, err := New(KindSprite, "test", MaxSize, MaxSize)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Validate(); err != nil {
+		t.Errorf("%dx%d frame is invalid: %v", MaxSize, MaxSize, err)
 	}
 }
 

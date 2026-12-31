@@ -14,7 +14,7 @@ import (
 const (
 	// MinSize and MaxSize bound frame width and height (spec section 1).
 	MinSize = 8
-	MaxSize = 64
+	MaxSize = 128
 
 	// MaxColours is the legend cap. "." is not a colour, so it doesn't count.
 	MaxColours = 90

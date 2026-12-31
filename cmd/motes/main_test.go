@@ -215,7 +215,7 @@ func TestExitCodes(t *testing.T) {
 		{"malformed project", exitError, []string{"render", "../../testdata/malformed.json", "-o", out}},
 		{"missing file", exitError, []string{"show", "nope.json"}},
 		{"missing frame", exitError, []string{"show", golden, "--frame", "nope"}},
-		{"size out of range", exitError, []string{"new", "sprite", "x", "100x100", "-o", out}},
+		{"size out of range", exitError, []string{"new", "sprite", "x", "200x200", "-o", out}},
 		{"no command", exitUsage, nil},
 		{"unknown command", exitUsage, []string{"bake"}},
 		{"build without -o", exitUsage, []string{"build", "../../testdata/hero.motes"}},

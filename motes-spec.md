@@ -12,7 +12,7 @@ Inspired by Sculta (a headless 3D engine for agents) and by GIMP's XCF idea: an 
 - Let an agent work in text: write a script, build it, preview it, adjust, repeat.
 - Keep a source file (the project) that is editable and diffable in git.
 - Export a generic output: a PNG sprite sheet, not tied to any game engine.
-- Frame sizes from 8x8 to 64x64, with sheets of any number of frames.
+- Frame sizes from 8x8 to 128x128, with sheets of any number of frames.
 
 ## 2. Non-goals
 
@@ -170,7 +170,7 @@ A symmetric sprite is its left half, then `copy x y w h` and `paste x y flip-h`.
 |---|---|---|
 | `circle` | cx cy r colour [fill\|outline] | Centred on a pixel, so 2r+1 pixels across. Default is fill. |
 | `ellipse` | x y w h colour [fill\|outline] | The ellipse that fits in the rectangle, so it can be an even or odd number of pixels across. Default is fill. |
-| `bezier` | x0 y0 cx cy [cx2 cy2] x1 y1 colour | A one pixel curve from x0,y0 to x1,y1 with one control point (quadratic) or two (cubic). Control points may be up to 256 from 0,0, outside the frame; every pixel of the curve must be inside it. |
+| `bezier` | x0 y0 cx cy [cx2 cy2] x1 y1 colour | A one pixel curve from x0,y0 to x1,y1 with one control point (quadratic) or two (cubic). Control points may be up to 512 from 0,0, outside the frame; every pixel of the curve must be inside it. |
 | `outline` | colour | Colours every transparent pixel that touches a coloured one up, down, left or right, in the current frame. The colour cannot be `.`. |
 | `recolour` | from to [region-name] | Changes every pixel of one colour to another, in the current frame or one of its regions. Either colour may be `.`. The legend is unchanged. |
 

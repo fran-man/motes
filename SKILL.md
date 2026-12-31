@@ -6,7 +6,7 @@ description: Make pixel art sprites, animation frames, tilesets and sprite sheet
 # Motes
 
 Motes is a headless pixel art tool. You write a text script, build it into a
-sprite, look at the picture and adjust. Frames are 8x8 to 64x64 pixels.
+sprite, look at the picture and adjust. Frames are 8x8 to 128x128 pixels.
 
 If `motes` is not installed, build it from its repository with
 `go build ./cmd/motes`.
